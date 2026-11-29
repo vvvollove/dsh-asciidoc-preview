@@ -1,3 +1,5 @@
+English | [Русский](README.ru.md)
+
 # AsciiDoc preview
 
 Renders AsciiDoc files in the DeepSeek Harness Web GUI. Open an `.adoc`,
