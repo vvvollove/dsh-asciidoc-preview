@@ -1,0 +1,65 @@
+{
+  "name": "dsh-asciidoc-preview",
+  "version": "1.0.0",
+  "description": "Renders AsciiDoc files (.adoc, .asciidoc, .ad) in the DeepSeek Harness Web right Sidebar document preview, with a split live editor, click-to-source, and sandboxed saving.",
+  "license": "MIT",
+  "author": "vvvollove",
+  "homepage": "https://github.com/vvvollove/dsh-asciidoc-preview#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vvvollove/dsh-asciidoc-preview.git"
+  },
+  "bugs": {
+    "url": "https://github.com/vvvollove/dsh-asciidoc-preview/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "asciidoc",
+    "preview",
+    "editor"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "assets/icon-180.png",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md",
+    "vendor",
+    "src",
+    "scripts"
+  ],
+  "scripts": {
+    "build": "node scripts/build-client.mjs",
+    "test": "node scripts/smoke-test.mjs && node scripts/host-smoke-test.mjs",
+    "check": "npm run build && npm test"
+  },
+  "engines": {
+    "dsh": ">=0.2.2-rc.5 <0.3.0",
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  }
+}

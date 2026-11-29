@@ -1,0 +1,119 @@
+= AsciiDoc preview demo
+:description: A sample document for the DSH AsciiDoc preview plugin.
+:keywords: asciidoc, preview, dsh
+:toc:
+
+This file is rendered by the **AsciiDoc preview** plugin in the right Sidebar.
+Open it from the workspace file list, or use the preview's navigator to switch
+documents.
+. аа
+.. ааап
+
+TIP: Click the pencil button in the preview header to edit this document beside a
+live preview. Save with Ctrl+S or the Save button.
+
+== Text and links
+
+Plain text, *bold*, _italic_, `monospace`, and a https://asciidoctor.org[link to
+Asciidoctor]. Inline footnotes are supported too.footnote:[Asciidoctor converts
+the markup in the browser.]
+
+== Lists and definitions
+
+* One item
+* Another item
+** A nested item
+* A third item
+
+. First
+. Second
+. Third
+
+AsciiDoc:: A plain-text documentation format.
+DSH:: DeepSeek Harness, the host application.
+
+== Code
+
+[source,javascript]
+----
+const render = (source) => asciidoctor.convert(source)
+render('= Hello')
+----
+
+[source,sh]
+----
+echo "The file is re-rendered when it changes on disk"
+----
+
+== Tables
+
+[cols="1,2,1"]
+|===
+|Name |Purpose |State
+
+|Asciidoctor.js |Converts AsciiDoc to HTML in the browser |Bundled
+|Shadow DOM |Keeps the document styles out of the app |Used
+|Theme tokens |Follows light and dark themes |Used
+|===
+
+== Admonitions
+
+NOTE: The preview reloads automatically after the file is saved.
+
+TIP: Choose *Plain text* in the viewer menu to read the source.
+
+IMPORTANT: Relative image paths are not resolved by this first version.
+
+WARNING: Includes are disabled in secure mode.
+
+CAUTION: Very large documents are read in pages.
+
+This sample never runs anything; it only renders markup.
+
+== Callouts and inline icons
+
+[source,ruby]
+----
+puts 'hello' # <1>
+puts 'bye'   # <2>
+----
+
+<1> The first callout.
+<2> The second callout.
+
+Inline icons render as glyphs: icon:check[] done, icon:star[] featured.
+
+== Quote and sidebar
+
+[quote, Dan Allen]
+____
+AsciiDoc is a text document format for writing notes, documentation, articles,
+books, and more.
+____
+
+****
+A sidebar block groups related content with its own background and border.
+****
+
+== Lists in tables and mixed content
+
+|===
+|Step |Command |Notes
+
+|Install |`Add plugin` |Choose the local directory
+|Open |Right Sidebar -> file |Pick a `.adoc` file
+|Verify |Edit and save |The preview updates
+|===
+
+== A long paragraph
+
+The plugin registers itself as a document renderer for the `.adoc`, `.asciidoc`,
+and `.ad` suffixes. When a file with one of those suffixes is opened in the
+document preview, the preview reads its text, observes the file for changes, and
+hands the accumulated source to this renderer. The renderer converts the source
+with Asciidoctor.js and paints the result into a shadow root, so the document's
+own styles cannot affect the surrounding interface.
+
+== Final section
+
+That is the whole demo. Edit this file and save it to watch the preview refresh.

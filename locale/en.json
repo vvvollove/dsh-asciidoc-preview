@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "AsciiDoc preview",
+    "description": "Renders .adoc, .asciidoc, and .ad files in the right Sidebar document preview, refreshing as the file changes. Open a file from the workspace list or the preview navigator, then use the pencil button in the preview header to edit the source beside a live preview; save with Ctrl+S or Save. Choose Plain text in the viewer menu to read the source."
+  }
+}

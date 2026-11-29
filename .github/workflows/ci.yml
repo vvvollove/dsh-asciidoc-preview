@@ -1,0 +1,25 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check committed client bundle
+        run: node scripts/smoke-test.mjs
+      - name: Test the Host save route
+        run: node scripts/host-smoke-test.mjs
+      - name: Rebuild and verify no drift
+        run: |
+          node scripts/build-client.mjs
+          git diff --exit-code -- client.js
