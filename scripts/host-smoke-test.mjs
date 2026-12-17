@@ -10,6 +10,7 @@
  *   ELECTRON_RUN_AS_NODE=1 <electron> scripts/host-smoke-test.mjs
  */
 import { Readable } from 'node:stream'
+import { dirname } from 'node:path'
 import assert from 'node:assert/strict'
 import { apply } from '../index.js'
 
@@ -378,7 +379,7 @@ const validBody = {
   assert.equal(test.writes.length, 0)
   const targetCall = calls.find((call) => call.path === 'part.adoc')
   assert.ok(targetCall !== undefined, 'the target was not resolved relative to the including file')
-  assert.equal(targetCall.cwd, WORKSPACE)
+  assert.equal(targetCall.cwd, dirname(FILE))
 }
 
 // 19. The connection trust fence runs before an include read.
