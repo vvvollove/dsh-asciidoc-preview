@@ -14,14 +14,15 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const { vendorIife } = await import('./build-client.mjs');
+const { renderClient, vendorIife } = await import('./build-client.mjs');
 
 const vendorSource = readFileSync(join(root, 'vendor', 'asciidoctor-browser.esm.js'), 'utf8');
+const domPurifySource = readFileSync(join(root, 'vendor', 'dompurify', 'purify.es.mjs'), 'utf8');
 
 // Guard against a stale generated bundle: client.js must be the template plus
-// the vendored core, byte for byte.
+// the vendored Asciidoctor and DOMPurify builds, byte for byte.
 const template = readFileSync(join(root, 'src/client.template.js'), 'utf8');
-const expectedBundle = template.split('/*__ASCIIDOCTOR_CORE__*/').join(vendorIife(vendorSource));
+const expectedBundle = renderClient(template, vendorSource, domPurifySource);
 assert.equal(
   readFileSync(join(root, 'client.js'), 'utf8'),
   expectedBundle,
@@ -106,6 +107,7 @@ const sandbox = {
   TextEncoder,
   TextDecoder,
   AbortController,
+  btoa,
 };
 sandbox.globalThis = sandbox;
 sandbox.self = sandbox;
@@ -125,8 +127,16 @@ const plugin = loaded[0].factory((request) => {
   if (request === 'react') return reactStub;
   throw new Error('unexpected require: ' + request);
 });
-assert.equal(plugin.inject.join(','), 'slots,locale,documentPreviews,remote,remote.workspaceFiles');
+assert.equal(plugin.inject.join(','), 'slots,locale,documentPreviews,remote,remote.workspaceFiles,theme');
 assert.equal(typeof plugin.apply, 'function');
+// This VM has no DOM, so DOMPurify reports itself unsupported. The sanitizer
+// must refuse the document rather than return unsanitized output.
+assert.equal(plugin.__test.sanitize('<b>unsafe without a DOM</b>'), null, 'sanitizer must fail closed without a DOM');
+assert.equal(
+  plugin.__test.sessionFileAddress('session/1', 'D:\\ws\\part#1.adoc?x'),
+  'dsh-resource://file/session/session%2F1/D:/ws/part%231.adoc%3Fx',
+  'resource addresses must encode ids and path segments',
+);
 
 const effects = [];
 const registrations = [];
@@ -173,6 +183,7 @@ assert.deepEqual(effects, [
   'asciidoc-preview: document renderer',
   'asciidoc-preview: document body',
   'asciidoc-preview: edit action',
+  'asciidoc-preview: PlantUML renderer',
 ]);
 
 const slotRegistrations = registrations.filter((entry) => entry[0] === 'slots.register');
@@ -186,21 +197,55 @@ assert.equal(slotRegistrations[1][4], 'function');
 // include route replaced by an in-memory fetch.
 const MAIN = 'D:\\ws\\main.adoc';
 const PART = 'D:\\ws\\part.adoc';
+const PUMLEXT = 'D:\\ws\\extra.puml';
+const MISSING = 'D:\\ws\\missing.adoc';
+const MISSING_PUML = 'D:\\ws\\missing.puml';
 const includeMap = new Map();
+const pumlMap = new Map();
 const requests = [];
+const pumlRequests = [];
 function resolveIncludePath(from, target) {
   const index = Math.max(from.lastIndexOf('\\'), from.lastIndexOf('/'));
   return from.slice(0, index + 1) + target;
 }
 sandbox.fetch = async (url, init) => {
   const body = JSON.parse(init.body);
+  if (url === '/asciidoc-preview/plantuml/source') {
+    pumlRequests.push({ url, ...body });
+    const path = resolveIncludePath(body.from, body.target);
+    if (!/\.(?:puml|iuml|plantuml|pu)$/i.test(path)) {
+      return { ok: false, status: 400, json: async () => ({ code: 'unsupported-file', message: 'Only PlantUML files.' }) };
+    }
+    if (!pumlMap.has(path)) {
+      return {
+        ok: false,
+        status: 404,
+        json: async () => ({ code: 'not-found', message: 'Missing PlantUML source.', path }),
+      };
+    }
+    const entry = pumlMap.get(path);
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        ok: true,
+        path,
+        version: entry.version,
+        text: entry.text,
+      }),
+    };
+  }
   requests.push({ url, ...body });
   const path = resolveIncludePath(body.from, body.target);
   if (!/\.(?:adoc|asciidoc|ad)$/i.test(path)) {
     return { ok: false, status: 400, json: async () => ({ code: 'unsupported-file', message: 'Only AsciiDoc files.' }) };
   }
   if (!includeMap.has(path)) {
-    return { ok: false, status: 404, json: async () => ({ code: 'not-found', message: 'Missing include.' }) };
+    return {
+      ok: false,
+      status: 404,
+      json: async () => ({ code: 'not-found', message: 'Missing include.', path }),
+    };
   }
   return {
     ok: true,
@@ -213,13 +258,22 @@ const includeT = (key, params) => key + (params !== undefined && params !== null
   ? ':' + params.target
   : '');
 const includeSignal = new AbortController().signal;
-async function convertInclude(source, withSourceMap = true) {
+async function convertInclude(source, withSourceMap = true, overrides = {}) {
   return plugin.__test.convertSource(source, withSourceMap, {
     sessionId: 'session-1',
     mainPath: MAIN,
     t: includeT,
     signal: includeSignal,
+    ...overrides,
   });
+}
+
+const SIMPLE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><text>OK</text></svg>';
+function fakeRenderer(calls, files = []) {
+  return async (input) => {
+    calls.push(input);
+    return { svg: SIMPLE_SVG, files };
+  };
 }
 
 // 1. A basic include renders in place and records the include directive line.
@@ -298,12 +352,14 @@ async function convertInclude(source, withSourceMap = true) {
   const optional = await convertInclude('= Main\n\ninclude::missing.adoc[opts=optional]\n\nAfter.\n');
   assert.equal(optional.html.includes('After.'), true);
   assert.equal(optional.html.includes('include-missing'), false);
-  assert.equal(optional.includeFiles.length, 0);
+  // A missing target stays watched with an empty version token so creating it
+  // refreshes the preview (optional includes included).
+  assert.equal(JSON.stringify(optional.includeFiles), JSON.stringify([{ path: MISSING, version: '' }]));
   const missing = await convertInclude('= Main\n\ninclude::missing.adoc[]\n\nAfter.\n');
   assert.ok(missing.html.includes('include-missing'));
   assert.ok(missing.html.includes('includeMissing'));
   assert.ok(missing.html.includes('missing.adoc'));
-  assert.equal(missing.includeFiles.length, 0);
+  assert.equal(JSON.stringify(missing.includeFiles), JSON.stringify([{ path: MISSING, version: '' }]));
 }
 
 // 5. Nested includes resolve relative to the including file and keep the root line.
@@ -380,6 +436,213 @@ async function convertInclude(source, withSourceMap = true) {
   assert.equal(tagSelection.incLines[0], 'hello\n');
   assert.equal(tagSelection.incOffset, 2);
   assert.equal(tagAttributes['partial-option'], '');
+}
+
+// 10. An inline plantuml block renders through the diagram renderer and records
+// every file the renderer read as an include dependency.
+{
+  includeMap.clear();
+  pumlMap.clear();
+  includeMap.set(PART, 'Unused.\n');
+  const calls = [];
+  const result = await convertInclude([
+    '= Main',
+    '',
+    '[plantuml, inline-demo, svg]',
+    '----',
+    '@startuml',
+    'Alice -> Bob: Hi',
+    '@enduml',
+    '----',
+    '',
+    'After.',
+    '',
+  ].join('\n'), true, {
+    plantumlRenderer: fakeRenderer(calls, [{ path: PUMLEXT, version: 'v1' }]),
+  });
+  assert.ok(result.html.includes('class="imageblock plantuml-diagram"'));
+  assert.ok(result.html.includes('<img src="data:image/svg+xml;base64,'));
+  assert.ok(result.html.includes('After.'));
+  assert.equal(result.html.includes('@startuml'), false);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].dark, false);
+  assert.equal(calls[0].basePath, MAIN);
+  assert.equal(calls[0].sessionId, 'session-1');
+  assert.ok(calls[0].source.includes('Alice -> Bob: Hi'));
+  assert.ok(result.includeFiles.some((file) => file.path === PUMLEXT && file.version === 'v1'));
+  // Source maps point at the block delimiter line, matching other delimited blocks.
+  assert.ok(result.html.includes('class="imageblock plantuml-diagram" data-source-line="4"'));
+}
+
+// 11. The dark flag reaches the engine and identical diagrams in one conversion
+// share one render, while both positions keep their own image block.
+{
+  const calls = [];
+  const source = [
+    '= Main',
+    '',
+    '[plantuml]',
+    '----',
+    '@startuml',
+    'A -> B',
+    '@enduml',
+    '----',
+    '',
+    '[plantuml]',
+    '----',
+    '@startuml',
+    'A -> B',
+    '@enduml',
+    '----',
+    '',
+  ].join('\n');
+  const result = await convertInclude(source, true, {
+    dark: true,
+    plantumlRenderer: fakeRenderer(calls),
+  });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].dark, true);
+  assert.equal((result.html.match(/class="imageblock plantuml-diagram"/g) || []).length, 2);
+}
+
+// 12. plantuml:: reads the source relative to the document and renders it.
+{
+  includeMap.clear();
+  pumlMap.clear();
+  requests.length = 0;
+  pumlRequests.length = 0;
+  pumlMap.set(PUMLEXT, {
+    text: '@startuml\nA -> B\n@enduml\n',
+    version: 'puml-v1',
+  });
+  const calls = [];
+  const result = await convertInclude('= Main\n\nplantuml::extra.puml[format=svg]\n\nAfter.\n', true, {
+    plantumlRenderer: fakeRenderer(calls),
+  });
+  assert.equal(pumlRequests.length, 1);
+  assert.equal(pumlRequests[0].url, '/asciidoc-preview/plantuml/source');
+  assert.equal(pumlRequests[0].sessionId, 'session-1');
+  assert.equal(pumlRequests[0].from, MAIN);
+  assert.equal(pumlRequests[0].target, 'extra.puml');
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].basePath, PUMLEXT);
+  assert.ok(result.html.includes('imageblock plantuml-diagram'));
+  assert.ok(result.html.includes('After.'));
+  assert.ok(result.includeFiles.some((file) => file.path === PUMLEXT && file.version === 'puml-v1'));
+  assert.ok(result.html.includes('class="imageblock plantuml-diagram" data-source-line="3"'));
+}
+
+// 13. A plantuml:: macro inside an included AsciiDoc file resolves relative to
+// that included file and keeps its virtual source location.
+{
+  includeMap.clear();
+  pumlMap.clear();
+  requests.length = 0;
+  pumlRequests.length = 0;
+  includeMap.set(PART, '== Part\n\nplantuml::extra.puml[]\n');
+  pumlMap.set(PUMLEXT, {
+    text: '@startuml\nA -> B\n@enduml\n',
+    version: 'puml-v1',
+  });
+  const calls = [];
+  const result = await convertInclude('= Main\n\ninclude::part.adoc[]\n', true, {
+    plantumlRenderer: fakeRenderer(calls),
+  });
+  assert.equal(pumlRequests.length, 1);
+  assert.equal(pumlRequests[0].from, PART);
+  assert.equal(pumlRequests[0].target, 'extra.puml');
+  assert.equal(calls.length, 1);
+  const marker = 'class="imageblock plantuml-diagram"';
+  const position = result.html.indexOf(marker);
+  assert.ok(position > 0);
+  const open = result.html.lastIndexOf('<div', position);
+  const close = result.html.indexOf('>', position);
+  const tag = result.html.slice(open, close + 1);
+  const rootKey = Object.keys(result.includeRoots).find((key) => key.startsWith(PART));
+  assert.ok(rootKey !== undefined);
+  assert.ok(tag.includes('data-source-file="' + rootKey + '"'));
+  assert.ok(tag.includes('data-source-line="3"'));
+  assert.ok(result.includeFiles.some((file) => file.path === PART));
+  assert.ok(result.includeFiles.some((file) => file.path === PUMLEXT));
+}
+
+// 14. Missing and remote plantuml:: sources become localized error blocks
+// without a network request or a renderer call.
+{
+  includeMap.clear();
+  pumlMap.clear();
+  pumlRequests.length = 0;
+  const calls = [];
+  const missing = await convertInclude('= Main\n\nplantuml::missing.puml[]\n\nAfter.\n', true, {
+    plantumlRenderer: fakeRenderer(calls),
+  });
+  assert.ok(missing.html.includes('class="plantuml-error"'));
+  assert.ok(missing.html.includes('plantumlMissing:missing.puml'));
+  assert.equal(calls.length, 0);
+  assert.equal(JSON.stringify(missing.includeFiles), JSON.stringify([{ path: MISSING_PUML, version: '' }]));
+  assert.ok(missing.html.includes('After.'));
+
+  pumlRequests.length = 0;
+  const remote = await convertInclude('= Main\n\nplantuml::https://example.com/a.puml[]\n', true, {
+    plantumlRenderer: fakeRenderer(calls),
+  });
+  assert.ok(remote.html.includes('plantumlRemote:https://example.com/a.puml'));
+  assert.equal(pumlRequests.length, 0);
+  assert.equal(calls.length, 0);
+}
+
+// 15. Engine diagnostics are escaped, never passed through as markup.
+{
+  const tWithMessage = (key, params) => key + (params !== undefined && params !== null && typeof params.message === 'string'
+    ? ':' + params.message
+    : '');
+  const result = await convertInclude('= Main\n\n[plantuml]\n----\n@startuml\nboom\n@enduml\n----\n', true, {
+    t: tWithMessage,
+    plantumlRenderer: async () => {
+      throw new Error('<script>alert(1)</script>');
+    },
+  });
+  assert.ok(result.html.includes('class="plantuml-error"'));
+  assert.ok(result.html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+  assert.equal(result.html.includes('<script>alert(1)</script>'), false);
+}
+
+// 16. Successful diagrams are reused across conversions through the shared
+// cache, while failures are retried so a missing local !include can resolve.
+{
+  includeMap.clear();
+  pumlMap.clear();
+  const source = [
+    '= Main',
+    '',
+    '[plantuml]',
+    '----',
+    '@startuml',
+    'Cache -> Body',
+    '@enduml',
+    '----',
+    '',
+  ].join('\n');
+  const cache = new Map();
+  const calls = [];
+  const files = [{ path: PUMLEXT, version: 'puml-v9' }];
+  const renderer = fakeRenderer(calls, files);
+  const first = await convertInclude(source, true, { plantumlCache: cache, plantumlRenderer: renderer });
+  const second = await convertInclude(source, true, { plantumlCache: cache, plantumlRenderer: renderer });
+  assert.equal(calls.length, 1);
+  assert.ok(first.html.includes('class="imageblock plantuml-diagram"'));
+  assert.ok(second.html.includes('class="imageblock plantuml-diagram"'));
+  assert.ok(second.includeFiles.some((file) => file.path === PUMLEXT && file.version === 'puml-v9'));
+
+  const failSource = source.replace('Cache -> Body', 'Broken -> Body');
+  let failures = 0;
+  const failing = async (input) => {
+    failures += 1;
+    throw new Error('missing local include');
+  };
+  await convertInclude(failSource, true, { plantumlCache: cache, plantumlRenderer: failing });
+  await convertInclude(failSource, true, { plantumlCache: cache, plantumlRenderer: failing });
+  assert.equal(failures, 2, 'failed diagrams must not be cached');
 }
 
 console.log('smoke test passed');

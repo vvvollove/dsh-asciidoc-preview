@@ -24,10 +24,12 @@ window.__ModuleLoader__.load({
     /** File suffixes this renderer claims. */
     const EXTENSIONS = ['adoc', 'asciidoc', 'ad'];
 
-    // The browser build of @asciidoctor/core is an ES module with a single
-    // trailing export statement; scripts/build-client.mjs turns it into this
-    // self-contained IIFE namespace.
+    // The browser builds of @asciidoctor/core and DOMPurify are ES modules with
+    // single trailing export statements; scripts/build-client.mjs turns them into
+    // self-contained IIFE namespaces.
     const AsciidoctorCore = /*__ASCIIDOCTOR_CORE__*/;
+    /** Vendored DOMPurify default export. */
+    const DOMPurify = /*__DOMPURIFY__*/.default;
 
     const EN = {
       viewer: 'AsciiDoc',
@@ -73,6 +75,16 @@ window.__ModuleLoader__.load({
       includeTooLarge: 'Include is too large: `{target}`',
       includeEmpty: 'Include matched no lines: `{target}`',
       includeFailed: 'Could not include `{target}`: {message}',
+      plantumlUnavailable: 'The PlantUML renderer is unavailable.',
+      plantumlNoSource: 'The PlantUML diagram has no source.',
+      plantumlAlt: 'PlantUML diagram',
+      plantumlMissing: 'PlantUML source not found: {target}',
+      plantumlOutside: 'PlantUML source is outside the session workspace: {target}',
+      plantumlUnsupported: 'Only .puml, .iuml, .plantuml, and .pu files can be read for PlantUML: {target}',
+      plantumlRemote: 'Remote PlantUML includes are not supported: {target}',
+      plantumlTooLarge: 'PlantUML source is too large: {target}',
+      plantumlReadFailed: 'Could not read PlantUML source {target}: {message}',
+      plantumlFailed: 'Could not render PlantUML: {message}',
     };
     const RU = {
       viewer: 'AsciiDoc',
@@ -118,6 +130,16 @@ window.__ModuleLoader__.load({
       includeTooLarge: 'Файл include слишком большой: `{target}`.',
       includeEmpty: 'Include не выбрал ни одной строки: `{target}`.',
       includeFailed: 'Не удалось включить `{target}`: {message}',
+      plantumlUnavailable: 'Рендерер PlantUML недоступен.',
+      plantumlNoSource: 'У диаграммы PlantUML нет исходника.',
+      plantumlAlt: 'Диаграмма PlantUML',
+      plantumlMissing: 'Исходник PlantUML не найден: {target}',
+      plantumlOutside: 'Исходник PlantUML вне рабочей области сессии: {target}',
+      plantumlUnsupported: 'Для PlantUML можно читать только .puml, .iuml, .plantuml и .pu: {target}',
+      plantumlRemote: 'Удалённые include внутри PlantUML не поддерживаются: {target}',
+      plantumlTooLarge: 'Исходник PlantUML слишком большой: {target}',
+      plantumlReadFailed: 'Не удалось прочитать исходник PlantUML {target}: {message}',
+      plantumlFailed: 'Не удалось отрисовать PlantUML: {message}',
     };
     const ZH = {
       viewer: 'AsciiDoc',
@@ -163,6 +185,16 @@ window.__ModuleLoader__.load({
       includeTooLarge: '包含文件过大：`{target}`',
       includeEmpty: '包含未匹配任何行：`{target}`',
       includeFailed: '无法包含 `{target}`：{message}',
+      plantumlUnavailable: 'PlantUML 渲染器不可用。',
+      plantumlNoSource: 'PlantUML 图表没有源内容。',
+      plantumlAlt: 'PlantUML 图表',
+      plantumlMissing: '找不到 PlantUML 源文件：{target}',
+      plantumlOutside: 'PlantUML 源文件在会话工作区之外：{target}',
+      plantumlUnsupported: 'PlantUML 只能读取 .puml、.iuml、.plantuml 和 .pu 文件：{target}',
+      plantumlRemote: '不支持 PlantUML 中的远程 include：{target}',
+      plantumlTooLarge: 'PlantUML 源文件过大：{target}',
+      plantumlReadFailed: '无法读取 PlantUML 源文件 {target}：{message}',
+      plantumlFailed: '无法渲染 PlantUML：{message}',
     };
 
     // A fragment, not a standalone page: the preview pane already supplies the
@@ -185,6 +217,14 @@ window.__ModuleLoader__.load({
     const MAX_INCLUDE_DEPTH = 16;
     /** Total included text ceiling across one conversion, in UTF-16 code units. */
     const MAX_INCLUDE_TOTAL_CHARS = 8 * 1024 * 1024;
+    /** Route the PlantUML renderer and extension use to read diagram sources. Keep in sync with the Host. */
+    const PLANTUML_SOURCE_PATH = '/asciidoc-preview/plantuml/source';
+    /** Hidden same-origin document that owns the vendored PlantUML engine. */
+    const PLANTUML_RENDERER_PATH = '/asciidoc-preview/plantuml/renderer.html';
+    /** Timeout for one PlantUML render. */
+    const PLANTUML_RENDER_TIMEOUT_MS = 60 * 1000;
+    /** Timeout for booting the hidden renderer document and its engine. */
+    const PLANTUML_BOOT_TIMEOUT_MS = 30 * 1000;
     /** Asciidoctor tag marker directive. */
     const INCLUDE_TAG_DIRECTIVE = /\b(?:tag|(e)nd)::(\S+?)\[\](?=$|[ \r])/m;
 
@@ -200,6 +240,18 @@ window.__ModuleLoader__.load({
       return String(value)
         .replace(/&/g, '&amp;')
         .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    /**
+     * Escape one value for HTML text content.
+     * @param {string} value - raw value.
+     * @returns {string} the escaped text.
+     */
+    function escapeHtmlText(value) {
+      return String(value)
+        .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;');
     }
@@ -483,6 +535,24 @@ window.__ModuleLoader__.load({
   border-radius: var(--dsw-radius-sm, 4px);
   background: var(--dsw-alias-bg-layer-1, transparent);
 }
+
+.adoc .plantuml-diagram {
+  margin-bottom: 1.15em;
+}
+.adoc .plantuml-diagram img {
+  max-width: 100%;
+  height: auto;
+}
+.adoc .plantuml-error {
+  margin: 0 0 1.15em;
+  padding: 8px 12px;
+  color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-bg-layer-1, transparent);
+  border: 1px dashed var(--dsw-alias-state-warn-primary, currentColor);
+  border-radius: var(--dsw-radius-sm, 8px);
+  font: var(--dsw-font-markdown-small, 12px/20px var(--dsw-font-family, system-ui, sans-serif));
+  white-space: pre-wrap;
+}
 `;
 
     /** Glyphs for Asciidoctor text-icon names, used by inline icon macros. */
@@ -566,52 +636,448 @@ window.__ModuleLoader__.load({
       }
     }
 
-    /** Elements that never enter the shadow document, whatever the source says. */
-    const BLOCKED_TAGS = 'script, iframe, frame, frameset, object, embed, link, meta, base, form, input, button, textarea, select, style, template';
+    /**
+     * Elements that never enter the shadow document. DOMPurify already excludes
+     * script-bearing and active SVG elements, but keeping the explicit list makes
+     * this policy independent of future sanitizer defaults.
+     */
+    const BLOCKED_TAGS = Object.freeze([
+      'script', 'iframe', 'frame', 'frameset', 'object', 'embed', 'link', 'meta', 'base',
+      'form', 'input', 'button', 'textarea', 'select', 'style', 'template',
+      'animate', 'animatemotion', 'animatetransform', 'set', 'discard', 'foreignobject', 'use',
+    ]);
 
     /**
-     * Parse the converted fragment in an inert document and remove active
-     * content before it reaches the shadow tree. Asciidoctor passes raw HTML
-     * blocks through even in secure mode, so event handlers and script-bearing
-     * elements are dropped instead of trusted.
-     * @param {string} html - the Asciidoctor HTML fragment.
-     * @returns {HTMLBodyElement | null} the cleaned inert body, or null when parsing failed.
+     * DOMPurify options. Returning a fragment lets the shadow article adopt clean
+     * nodes directly. DOM named-property protection is disabled because the nodes
+     * live in a shadow root and stripping ids such as `body` or `title` would
+     * break legitimate cross-references; the click handler uses querySelector,
+     * never named properties.
      */
-    function sanitize(html) {
-      const parsed = new DOMParser().parseFromString(
-        '<!doctype html><html><body>' + html + '</body></html>',
-        'text/html',
-      );
-      const body = parsed.body;
-      if (body === null) return null;
-      const blocked = body.querySelectorAll(BLOCKED_TAGS);
-      for (let index = 0; index < blocked.length; index += 1) blocked[index].remove();
-      const elements = body.querySelectorAll('*');
-      for (let index = 0; index < elements.length; index += 1) {
-        const element = elements[index];
-        const attributes = Array.from(element.attributes);
-        for (let position = 0; position < attributes.length; position += 1) {
-          const attribute = attributes[position];
-          const name = attribute.name.toLowerCase();
-          const value = attribute.value || '';
-          if (name.slice(0, 2) === 'on' || name === 'srcdoc' || name === 'formaction') {
-            element.removeAttribute(attribute.name);
-            continue;
-          }
-          if (name === 'style' && /(?:^|;)\s*(?:position|z-index|behavior)\s*:/i.test(value)) {
-            element.removeAttribute(attribute.name);
-            continue;
-          }
-          if ((name === 'href' || name === 'xlink:href') && /^\s*(javascript|vbscript|data):/i.test(value)) {
-            element.removeAttribute(attribute.name);
-            continue;
-          }
-          if (name === 'src' && /^\s*(javascript|vbscript|data:text\/html)/i.test(value)) {
-            element.removeAttribute(attribute.name);
+    const SANITIZE_OPTIONS = Object.freeze({
+      RETURN_DOM_FRAGMENT: true,
+      FORBID_TAGS: BLOCKED_TAGS,
+      SANITIZE_DOM: false,
+    });
+
+    /** Inline style properties removed after DOMPurify; the browser's CSS parser resolves comments and escapes first. */
+    const BLOCKED_STYLE_PROPERTIES = Object.freeze(['position', 'z-index', 'behavior']);
+
+    /**
+     * Remove positioning declarations from sanitized elements. DOMPurify owns
+     * the HTML/SVG safety policy and does not parse CSS, while raw HTML still
+     * must not be able to cover the Harness UI with a fixed-position element.
+     * @param {DocumentFragment} fragment - sanitized fragment.
+     * @returns {DocumentFragment} the same fragment.
+     */
+    function stripBlockedStyles(fragment) {
+      const styled = fragment.querySelectorAll('[style]');
+      for (let index = 0; index < styled.length; index += 1) {
+        const element = styled[index];
+        const style = element.style;
+        if (style === null || style === undefined) continue;
+        let changed = false;
+        for (const property of BLOCKED_STYLE_PROPERTIES) {
+          if (style.getPropertyValue(property) !== '') {
+            style.removeProperty(property);
+            changed = true;
           }
         }
+        if (changed && style.length === 0) element.removeAttribute('style');
       }
-      return body;
+      return fragment;
+    }
+
+    /**
+     * Sanitize the converted fragment with the vendored DOMPurify build before it
+     * reaches the shadow tree. Asciidoctor passes raw HTML blocks through even in
+     * secure mode, so this is the only route from converter output into the page.
+     * If the sanitizer is unavailable, paint nothing instead of trusting the input.
+     * @param {string} html - the Asciidoctor HTML fragment.
+     * @returns {DocumentFragment | null} clean nodes, or null when sanitizing is unavailable.
+     */
+    function sanitize(html) {
+      if (DOMPurify.isSupported !== true) return null;
+      const clean = DOMPurify.sanitize(html, SANITIZE_OPTIONS);
+      if (clean === null || typeof clean.querySelectorAll !== 'function') return null;
+      return stripBlockedStyles(clean);
+    }
+
+    /**
+     * Create the lazily booted hidden-iframe PlantUML renderer.
+     *
+     * Only one job is sent to the engine at a time because PlantUML's local file
+     * loader is a page-global callback whose base path belongs to the active
+     * render. Callers may abort queued or active jobs; an active engine render
+     * finishes off the critical path before the next job is dispatched.
+     * @returns {{ render: Function, dispose: Function }} the renderer service.
+     */
+    function createPlantUmlRenderer() {
+      const state = {
+        frame: null,
+        ready: false,
+        listener: null,
+        waiters: [],
+        queue: [],
+        pumping: false,
+        active: null,
+        bootTimer: null,
+        seq: 0,
+      };
+
+      /** @param {string} code - stable error code. @param {string} message - printable message. @returns {Error} */
+      function failure(code, message) {
+        const error = new Error(message);
+        error.code = code;
+        return error;
+      }
+
+      /** @returns {Error} an abort error with the browser-compatible name. */
+      function abortFailure() {
+        const error = failure('aborted', 'The PlantUML render was cancelled.');
+        error.name = 'AbortError';
+        return error;
+      }
+
+      /** @returns {{ promise: Promise, resolve: Function, reject: Function }} a settle-once deferred. */
+      function deferred() {
+        let resolvePromise;
+        let rejectPromise;
+        let settled = false;
+        const promise = new Promise((resolve, reject) => {
+          resolvePromise = resolve;
+          rejectPromise = reject;
+        });
+        return {
+          promise,
+          resolve(value) {
+            if (settled) return;
+            settled = true;
+            resolvePromise(value);
+          },
+          reject(error) {
+            if (settled) return;
+            settled = true;
+            rejectPromise(error);
+          },
+          get settled() {
+            return settled;
+          },
+        };
+      }
+
+      function clearBootTimer() {
+        if (state.bootTimer !== null) {
+          clearTimeout(state.bootTimer);
+          state.bootTimer = null;
+        }
+      }
+
+      /** @param {Error | undefined} error - rejection, or undefined for success. */
+      function settleWaiters(error) {
+        const waiters = state.waiters.splice(0);
+        for (let index = 0; index < waiters.length; index += 1) {
+          if (error === undefined) waiters[index].resolve();
+          else waiters[index].reject(error);
+        }
+      }
+
+      /**
+       * Settle one job's public promise at most once and detach its abort listener.
+       * @param {object} job - render job.
+       * @param {boolean} ok - whether the render succeeded.
+       * @param {unknown} value - render result or error.
+       */
+      function finishJob(job, ok, value) {
+        if (job.public.settled) return;
+        if (ok) job.public.resolve(value);
+        else job.public.reject(value);
+        if (typeof job.cleanup === 'function') job.cleanup();
+      }
+
+      /** @param {object} outcome - result handed to the pumping loop. */
+      function settleActive(outcome) {
+        const job = state.active;
+        if (job === null) return;
+        state.active = null;
+        if (job.timer !== null) {
+          clearTimeout(job.timer);
+          job.timer = null;
+        }
+        job.result.resolve(outcome);
+      }
+
+      /** @param {MessageEvent} event - a window message from the renderer frame. */
+      function handleMessage(event) {
+        if (typeof window === 'undefined' || event.origin !== window.location.origin) return;
+        if (state.frame === null || event.source !== state.frame.contentWindow) return;
+        const data = event.data;
+        if (data === null || typeof data !== 'object') return;
+        if (data.type === 'dsh-plantuml-ready') {
+          clearBootTimer();
+          state.ready = true;
+          settleWaiters();
+          return;
+        }
+        if (data.type === 'dsh-plantuml-boot-error') {
+          resetFrame(typeof data.message === 'string' && data.message.length > 0
+            ? data.message
+            : 'The PlantUML renderer failed to start.');
+          return;
+        }
+        if (data.type !== 'dsh-plantuml-result') return;
+        const job = state.active;
+        if (job === null || data.id !== job.id) return;
+        const files = [];
+        if (Array.isArray(data.files)) {
+          for (let index = 0; index < data.files.length; index += 1) {
+            const file = data.files[index];
+            if (file !== null && typeof file === 'object' && typeof file.path === 'string' && file.path.length > 0) {
+              files.push({ path: file.path, version: typeof file.version === 'string' ? file.version : '' });
+            }
+          }
+        }
+        if (data.ok === true && typeof data.svg === 'string' && data.svg.length > 0) {
+          settleActive({ ok: true, svg: data.svg, files });
+          return;
+        }
+        const error = failure(
+          'plantuml-render-failed',
+          typeof data.error === 'string' && data.error.length > 0 ? data.error : 'PlantUML rendering failed.',
+        );
+        // A failed render still reports every file it tried to read, so a missing
+        // local !include stays watched and creating it can refresh the diagram.
+        error.files = files;
+        settleActive({ ok: false, error });
+      }
+
+      function attachListener() {
+        if (state.listener !== null || typeof window === 'undefined') return;
+        state.listener = handleMessage;
+        window.addEventListener('message', handleMessage);
+      }
+
+      function detachListener() {
+        if (state.listener === null || typeof window === 'undefined') return;
+        window.removeEventListener('message', state.listener);
+        state.listener = null;
+      }
+
+      /**
+       * Drop the current frame and fail everything waiting on it so the next job
+       * boots a fresh engine.
+       * @param {string} message - printable failure.
+       */
+      function resetFrame(message) {
+        clearBootTimer();
+        const frame = state.frame;
+        state.frame = null;
+        state.ready = false;
+        if (frame !== null) frame.remove();
+        settleWaiters(failure('plantuml-unavailable', message));
+        if (state.active !== null) {
+          settleActive({ ok: false, error: failure('plantuml-unavailable', message) });
+        }
+      }
+
+      function createFrame() {
+        if (typeof document === 'undefined') {
+          throw failure('plantuml-unavailable', 'The PlantUML renderer cannot be created without a document.');
+        }
+        attachListener();
+        const frame = document.createElement('iframe');
+        frame.setAttribute('data-dsh-asciidoc-plantuml', '');
+        frame.setAttribute('aria-hidden', 'true');
+        frame.setAttribute('tabindex', '-1');
+        frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;';
+        frame.src = PLANTUML_RENDERER_PATH;
+        state.frame = frame;
+        state.ready = false;
+        state.bootTimer = setTimeout(() => {
+          if (state.frame === frame && !state.ready) {
+            resetFrame('The PlantUML renderer did not start in time.');
+          }
+        }, PLANTUML_BOOT_TIMEOUT_MS);
+        const parent = document.body || document.documentElement;
+        if (parent === null) {
+          throw failure('plantuml-unavailable', 'The page has no container for the PlantUML renderer.');
+        }
+        parent.appendChild(frame);
+      }
+
+      /** @returns {Promise<void>} resolves once the renderer frame is ready. */
+      function ensureFrame() {
+        if (state.ready && state.frame !== null) return Promise.resolve();
+        if (typeof document === 'undefined' || typeof window === 'undefined') {
+          return Promise.reject(failure('plantuml-unavailable', 'The PlantUML renderer is unavailable.'));
+        }
+        const wait = new Promise((resolve, reject) => {
+          state.waiters.push({ resolve, reject });
+        });
+        if (state.frame === null) {
+          try {
+            createFrame();
+          } catch (error) {
+            resetFrame(error instanceof Error ? error.message : 'The PlantUML renderer failed to start.');
+          }
+        }
+        return wait;
+      }
+
+      /** Dispatch queued renders one at a time. */
+      function pump() {
+        if (state.pumping) return;
+        state.pumping = true;
+        (async () => {
+          try {
+            while (state.queue.length > 0) {
+              const job = state.queue.shift();
+              if (job.cancelled) continue;
+              try {
+                await ensureFrame();
+              } catch (error) {
+                finishJob(job, false, error);
+                continue;
+              }
+              if (job.cancelled) continue;
+              state.active = job;
+              job.timer = setTimeout(() => {
+                if (state.active === job) resetFrame('The PlantUML render timed out.');
+              }, PLANTUML_RENDER_TIMEOUT_MS);
+              job.result.promise.then((outcome) => {
+                if (outcome.ok) finishJob(job, true, { svg: outcome.svg, files: outcome.files });
+                else finishJob(job, false, outcome.error);
+              });
+              try {
+                state.frame.contentWindow.postMessage({
+                  type: 'dsh-plantuml-render',
+                  id: job.id,
+                  source: job.source,
+                  dark: job.dark,
+                  sessionId: job.sessionId,
+                  basePath: job.basePath,
+                }, window.location.origin);
+              } catch (error) {
+                resetFrame('The PlantUML renderer could not be reached.');
+              }
+              await job.result.promise;
+            }
+          } finally {
+            state.pumping = false;
+            if (state.queue.length > 0) pump();
+          }
+        })();
+      }
+
+      /**
+       * Render one PlantUML source.
+       * @param {{ source: string, dark?: boolean, sessionId?: string, basePath?: string, signal?: AbortSignal }} input - render input.
+       * @returns {Promise<{ svg: string, files: Array<{ path: string, version: string }> }>} the SVG and read files.
+       */
+      function render(input) {
+        return new Promise((resolve, reject) => {
+          const signal = input.signal;
+          state.seq += 1;
+          const job = {
+            id: 'puml-' + state.seq,
+            source: typeof input.source === 'string' ? input.source : '',
+            dark: input.dark === true,
+            sessionId: typeof input.sessionId === 'string' ? input.sessionId : '',
+            basePath: typeof input.basePath === 'string' ? input.basePath : '',
+            cancelled: false,
+            public: deferred(),
+            result: deferred(),
+            timer: null,
+            cleanup: null,
+          };
+          if (signal !== undefined && signal !== null) {
+            if (signal.aborted) {
+              reject(abortFailure());
+              return;
+            }
+            if (typeof signal.addEventListener === 'function') {
+              const onAbort = () => {
+                if (job.cancelled) return;
+                job.cancelled = true;
+                finishJob(job, false, abortFailure());
+              };
+              signal.addEventListener('abort', onAbort, { once: true });
+              job.cleanup = () => {
+                if (typeof signal.removeEventListener === 'function') signal.removeEventListener('abort', onAbort);
+              };
+            }
+          }
+          job.public.promise.then(resolve, reject);
+          state.queue.push(job);
+          pump();
+        });
+      }
+
+      /** Remove the hidden frame and fail every pending render. The service can be reused. */
+      function dispose() {
+        detachListener();
+        clearBootTimer();
+        state.ready = false;
+        const frame = state.frame;
+        state.frame = null;
+        if (frame !== null) frame.remove();
+        const gone = failure('plantuml-unavailable', 'The PlantUML renderer was disposed.');
+        const pending = state.queue.splice(0);
+        for (let index = 0; index < pending.length; index += 1) {
+          pending[index].cancelled = true;
+          finishJob(pending[index], false, gone);
+        }
+        if (state.active !== null) {
+          settleActive({ ok: false, error: gone });
+        }
+        settleWaiters(gone);
+      }
+
+      return { render, dispose };
+    }
+
+    const plantUmlRenderer = createPlantUmlRenderer();
+
+    /**
+     * Successful diagram HTML shared across conversions. The live editor
+     * recreates its include context after every debounce, so a per-conversion
+     * cache would rerun every PlantUML diagram while the user types. Each entry
+     * also keeps the PlantUML files it read, because a cache hit must keep their
+     * watchers registered. Entries are FIFO-bounded because SVG data URLs can be
+     * large.
+     * @type {Map<string, { html: string, files: Array<{ path: string, version: string }> }>}
+     */
+    const plantUmlHtmlCache = new Map();
+    /** Maximum diagram entries kept across conversions. */
+    const PLANTUML_CACHE_MAX_ENTRIES = 64;
+    /** Maximum total cached HTML length; one oversized entry is still kept for the next render. */
+    const PLANTUML_CACHE_MAX_CHARS = 16 * 1024 * 1024;
+
+    /** Drop cached diagrams after a watched dependency changed; locale and theme use distinct keys. */
+    function clearPlantUmlHtmlCache() {
+      plantUmlHtmlCache.clear();
+    }
+
+    /**
+     * Store one rendered diagram and evict the oldest entries past either bound.
+     * A hit is moved to the end so the most recently used diagrams survive.
+     * @param {Map<string, { html: string, files: Array<{ path: string, version: string }> }>} cache - diagram HTML cache.
+     * @param {string} key - cache key.
+     * @param {{ html: string, files: Array<{ path: string, version: string }> }} entry - rendered diagram and read files.
+     */
+    function rememberPlantUmlHtml(cache, key, entry) {
+      if (cache.has(key)) cache.delete(key);
+      cache.set(key, entry);
+      let chars = 0;
+      for (const value of cache.values()) {
+        if (value !== null && value !== undefined && typeof value.html === 'string') chars += value.html.length;
+      }
+      while (cache.size > 1 && (cache.size > PLANTUML_CACHE_MAX_ENTRIES || chars > PLANTUML_CACHE_MAX_CHARS)) {
+        const oldest = cache.keys().next().value;
+        const value = cache.get(oldest);
+        cache.delete(oldest);
+        if (value !== null && value !== undefined && typeof value.html === 'string') chars -= value.html.length;
+      }
     }
 
     /** Host route the editor saves through; keep in sync with index.js. */
@@ -811,14 +1277,262 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * Create per-conversion include state.
+     * Throw when the conversion was cancelled. Processors are awaited by
+     * Asciidoctor, so an abort must surface as a rejection instead of returning
+     * stale HTML.
+     * @param {AbortSignal | undefined} signal - conversion cancellation.
+     */
+    function throwIfAborted(signal) {
+      if (signal !== undefined && signal !== null && signal.aborted) {
+        const error = new Error('The PlantUML conversion was cancelled.');
+        error.name = 'AbortError';
+        error.code = 'aborted';
+        throw error;
+      }
+    }
+
+    /**
+     * Encode SVG text for an `<img>` data URL. Base64 keeps PlantUML's many
+     * quotes and angle brackets compact; the text fallback covers environments
+     * without btoa.
+     * @param {string} svg - SVG document text.
+     * @returns {string} a data URL.
+     */
+    function plantUmlImageUrl(svg) {
+      if (typeof btoa === 'function' && typeof TextEncoder !== 'undefined') {
+        const bytes = new TextEncoder().encode(svg);
+        let binary = '';
+        const chunk = 0x8000;
+        for (let offset = 0; offset < bytes.length; offset += chunk) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(offset, offset + chunk));
+        }
+        return 'data:image/svg+xml;base64,' + btoa(binary);
+      }
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    /**
+     * Wrap rendered SVG in the same image block the preview already styles.
+     * @param {object} context - conversion context with the locale lookup.
+     * @param {string} svg - SVG document text.
+     * @returns {string} the image block HTML.
+     */
+    function plantUmlImageHtml(context, svg) {
+      return '<div class="imageblock plantuml-diagram"><div class="content"><img src="'
+        + escapeHtmlAttribute(plantUmlImageUrl(svg))
+        + '" alt="' + escapeHtmlAttribute(context.t('plantumlAlt'))
+        + '" loading="lazy" decoding="async"></div></div>';
+    }
+
+    /**
+     * @param {string} message - localized diagnostic.
+     * @returns {string} an inline diagram error block.
+     */
+    function plantUmlErrorHtml(message) {
+      return '<div class="plantuml-error" role="note">' + escapeHtmlText(message) + '</div>';
+    }
+
+    /**
+     * Resolve the real file that owns the current reader position. Included
+     * AsciiDoc files use a virtual reader path that the include context maps
+     * back to the resolved workspace file.
+     * @param {object} context - include context.
+     * @param {string | null | undefined} file - reader file, or null for the main document.
+     * @returns {string} absolute path used as the PlantUML base.
+     */
+    function sourceFileFor(context, file) {
+      if (typeof file === 'string' && file.length > 0) return context.realPaths.get(file) || file;
+      return context.mainPath;
+    }
+
+    /**
+     * Read one PlantUML source through the Host route.
+     * @param {object} context - conversion context.
+     * @param {string} from - absolute path of the including AsciiDoc/PlantUML file.
+     * @param {string} target - source target as written.
+     * @returns {Promise<{ path: string, version: string, text: string }>} source content.
+     */
+    async function fetchPlantUmlSource(context, from, target) {
+      const response = await fetch(PLANTUML_SOURCE_PATH, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ sessionId: context.sessionId, from, target }),
+        signal: context.signal,
+        credentials: 'same-origin',
+      });
+      let data = null;
+      try {
+        data = await response.json();
+      } catch (error) {
+        data = null;
+      }
+      if (!response.ok) {
+        const failure = new Error(
+          data !== null && typeof data === 'object' && typeof data.message === 'string'
+            ? data.message
+            : 'The PlantUML source read failed (' + response.status + ').',
+        );
+        failure.code = data !== null && typeof data === 'object' && typeof data.code === 'string'
+          ? data.code
+          : 'http-' + response.status;
+        failure.status = response.status;
+        if (data !== null && typeof data === 'object') {
+          if (typeof data.path === 'string' && data.path.length > 0) failure.path = data.path;
+          if (typeof data.version === 'string') failure.version = data.version;
+        }
+        throw failure;
+      }
+      if (data === null || typeof data !== 'object' || data.ok !== true
+        || typeof data.path !== 'string' || typeof data.text !== 'string') {
+        throw new Error('The PlantUML source read returned no content.');
+      }
+      return {
+        path: data.path,
+        version: typeof data.version === 'string' ? data.version : '',
+        text: data.text,
+      };
+    }
+
+    /**
+     * Map a PlantUML source read failure to localized wording.
+     * @param {object} context - conversion context.
+     * @param {string} target - target as written.
+     * @param {unknown} error - thrown failure.
+     * @returns {string} the diagnostic for the diagram placeholder.
+     */
+    function plantUmlSourceFailure(context, target, error) {
+      const code = error !== null && error !== undefined && typeof error === 'object' && typeof error.code === 'string'
+        ? error.code
+        : '';
+      if (code === 'not-found') return context.t('plantumlMissing', { target });
+      if (code === 'outside-workspace') return context.t('plantumlOutside', { target });
+      if (code === 'unsupported-file') return context.t('plantumlUnsupported', { target });
+      if (code === 'too-large') return context.t('plantumlTooLarge', { target });
+      if (code === 'unsupported-target') return context.t('plantumlRemote', { target });
+      return context.t('plantumlReadFailed', { target, message: messageOf(error) });
+    }
+
+    /**
+     * Record one file the conversion should keep watched, including a missing
+     * one whose current state is represented by the empty version token.
+     * @param {object} context - conversion context.
+     * @param {unknown} path - resolved path reported by the Host.
+     * @param {unknown} version - current version, when known.
+     */
+    function watchFile(context, path, version) {
+      if (typeof path !== 'string' || path.length === 0) return;
+      context.files.set(path, typeof version === 'string' ? version : '');
+    }
+
+    /**
+     * Normalize the watched files carried by a renderer result or failure object.
+     * @param {unknown} files - candidate `{ path, version }` array.
+     * @returns {Array<{ path: string, version: string }>} normalized watched files.
+     */
+    function watchedFileList(files) {
+      const out = [];
+      if (!Array.isArray(files)) return out;
+      for (const file of files) {
+        if (file !== null && file !== undefined && typeof file === 'object'
+          && typeof file.path === 'string' && file.path.length > 0) {
+          out.push({ path: file.path, version: typeof file.version === 'string' ? file.version : '' });
+        }
+      }
+      return out;
+    }
+
+    /**
+     * Record the watched files carried by a renderer result or failure object.
+     * @param {object} context - conversion context.
+     * @param {unknown} files - candidate `{ path, version }` array.
+     */
+    function watchFileList(context, files) {
+      for (const file of watchedFileList(files)) watchFile(context, file.path, file.version);
+    }
+
+    /**
+     * Keep a failed include or PlantUML source on the watch list when the Host
+     * could still name its resolved target. A later creation or replacement then
+     * triggers another conversion instead of leaving a stale placeholder.
+     * @param {object} context - conversion context.
+     * @param {unknown} error - thrown Host failure.
+     */
+    function watchFailedFile(context, error) {
+      if (error === null || error === undefined || typeof error !== 'object') return;
+      watchFile(context, error.path, typeof error.version === 'string' ? error.version : '');
+    }
+
+    /**
+     * Render one diagram through the per-conversion renderer (normally the
+     * hidden iframe, or a test double) and return the finished block HTML.
+     * Successful source/theme/base entries are reused across conversions while
+     * the shared cache survives, and identical diagrams deduplicate inside one
+     * conversion too. Failures are not cached because a missing local include can
+     * appear at any time.
+     * @param {object} context - conversion context.
+     * @param {string} source - PlantUML source.
+     * @param {string} basePath - absolute path local `!include` paths resolve from.
+     * @returns {Promise<string>} the image or error block HTML.
+     */
+    async function renderPlantUmlDiagram(context, source, basePath) {
+      throwIfAborted(context.signal);
+      const text = typeof source === 'string' ? source : '';
+      if (text.trim().length === 0) return plantUmlErrorHtml(context.t('plantumlNoSource'));
+      const cacheKey = [
+        context.sessionId,
+        context.dark ? 'dark' : 'light',
+        context.t('plantumlAlt'),
+        basePath,
+        text,
+      ].join('\n');
+      const cached = context.plantumlCache.get(cacheKey);
+      if (cached !== undefined && cached !== null && typeof cached.html === 'string') {
+        // A cache hit skips the renderer, so re-register the files the original
+        // render read or their watchers would silently disappear.
+        for (const file of Array.isArray(cached.files) ? cached.files : []) {
+          watchFile(context, file.path, file.version);
+        }
+        rememberPlantUmlHtml(context.plantumlCache, cacheKey, cached);
+        return cached.html;
+      }
+      let html;
+      let cacheEntry = null;
+      try {
+        const result = await context.plantumlRenderer({
+          source: text,
+          dark: context.dark === true,
+          sessionId: context.sessionId,
+          basePath,
+          signal: context.signal,
+        });
+        throwIfAborted(context.signal);
+        const readFiles = watchedFileList(result !== null && typeof result === 'object' ? result.files : undefined);
+        for (const file of readFiles) watchFile(context, file.path, file.version);
+        if (result === null || typeof result !== 'object' || typeof result.svg !== 'string' || result.svg.length === 0) {
+          throw new Error(context.t('plantumlUnavailable'));
+        }
+        html = plantUmlImageHtml(context, result.svg);
+        cacheEntry = { html, files: readFiles };
+      } catch (error) {
+        if (context.signal !== undefined && context.signal !== null && context.signal.aborted) throw error;
+        watchFileList(context, error !== null && typeof error === 'object' ? error.files : undefined);
+        const message = messageOf(error) || context.t('plantumlUnavailable');
+        html = plantUmlErrorHtml(context.t('plantumlFailed', { message }));
+      }
+      if (cacheEntry !== null) rememberPlantUmlHtml(context.plantumlCache, cacheKey, cacheEntry);
+      return html;
+    }
+
+    /**
+     * Create per-conversion include and diagram state.
      * @param {string} sessionId - authorizing session.
      * @param {string} mainPath - absolute path of the main document.
      * @param {Function | undefined} t - locale lookup.
      * @param {AbortSignal | undefined} signal - cancellation.
-     * @returns {object} include context.
+     * @param {{ dark?: boolean, plantumlRenderer?: Function, plantumlCache?: Map<string, object> } | undefined} options - theme, renderer, and cache overrides.
+     * @returns {object} conversion context.
      */
-    function createIncludeContext(sessionId, mainPath, t, signal) {
+    function createIncludeContext(sessionId, mainPath, t, signal, options) {
       const fallback = (key, params) => {
         let text = EN[key] || key;
         if (params !== undefined && params !== null) {
@@ -828,6 +1542,10 @@ window.__ModuleLoader__.load({
         }
         return text;
       };
+      const settings = options !== null && options !== undefined && typeof options === 'object' ? options : {};
+      const renderer = typeof settings.plantumlRenderer === 'function'
+        ? settings.plantumlRenderer
+        : (input) => plantUmlRenderer.render(input);
       return {
         sessionId,
         mainPath,
@@ -838,12 +1556,19 @@ window.__ModuleLoader__.load({
         realPaths: new Map(),
         nextInclude: 0,
         totalChars: 0,
+        dark: settings.dark === true,
+        plantumlRenderer: renderer,
+        plantumlCache: settings.plantumlCache !== null && settings.plantumlCache !== undefined
+          && typeof settings.plantumlCache.get === 'function' && typeof settings.plantumlCache.set === 'function'
+          ? settings.plantumlCache
+          : new Map(),
       };
     }
 
     /**
-     * Register the async include processor for one conversion.
-     * @param {object} context - include state.
+     * Register the async include, PlantUML block, and PlantUML block-macro
+     * processors for one conversion.
+     * @param {object} context - conversion state.
      * @returns {object} Asciidoctor extension registry.
      */
     function createIncludeRegistry(context) {
@@ -852,6 +1577,64 @@ window.__ModuleLoader__.load({
           this.handles(() => true);
           this.process(async (doc, reader, target, attributes) => {
             await processInclude(reader, target, attributes, context);
+          });
+        });
+
+        // [plantuml, target, format] with ---- / .... / -- delimiters.
+        this.block(function () {
+          this.named('plantuml');
+          this.onContext('listing', 'literal', 'open');
+          this.positionalAttributes('target', 'format');
+          this.process(async function (parent, reader, attributes) {
+            const source = await reader.read();
+            throwIfAborted(context.signal);
+            const basePath = sourceFileFor(context, reader.file);
+            const html = await renderPlantUmlDiagram(context, source, basePath);
+            return this.createBlock(parent, 'pass', html);
+          });
+        });
+
+        // plantuml::diagram.puml[format=svg]
+        this.blockMacro(function () {
+          this.named('plantuml');
+          this.process(async function (parent, target, attributes) {
+            const cleanTarget = String(target).replace(/`/g, "'").replace(/\r?\n/g, ' ');
+            if (cleanTarget.length === 0) {
+              return this.createBlock(parent, 'pass', plantUmlErrorHtml(context.t('plantumlNoSource')));
+            }
+            if (/^[a-z][a-z0-9+.-]*:\/\//i.test(target) || /^data:/i.test(target)) {
+              return this.createBlock(
+                parent,
+                'pass',
+                plantUmlErrorHtml(context.t('plantumlRemote', { target: cleanTarget })),
+              );
+            }
+            // At parse time the current reader cursor is the block macro line,
+            // even when an AsciiDoc include put that line into a virtual file.
+            const current = parent !== null && parent !== undefined && parent.document !== undefined
+              ? parent.document.reader
+              : null;
+            const readerFile = current !== null && current !== undefined
+              && typeof current.file === 'string' && current.file.length > 0
+              ? current.file
+              : null;
+            const from = sourceFileFor(context, readerFile);
+            let loaded;
+            try {
+              loaded = await fetchPlantUmlSource(context, from, target);
+            } catch (error) {
+              if (context.signal !== undefined && context.signal !== null && context.signal.aborted) throw error;
+              watchFailedFile(context, error);
+              return this.createBlock(
+                parent,
+                'pass',
+                plantUmlErrorHtml(plantUmlSourceFailure(context, cleanTarget, error)),
+              );
+            }
+            throwIfAborted(context.signal);
+            watchFile(context, loaded.path, loaded.version);
+            const html = await renderPlantUmlDiagram(context, loaded.text, loaded.path);
+            return this.createBlock(parent, 'pass', html);
           });
         });
       });
@@ -888,6 +1671,10 @@ window.__ModuleLoader__.load({
           ? data.code
           : 'http-' + response.status;
         failure.status = response.status;
+        if (data !== null && typeof data === 'object') {
+          if (typeof data.path === 'string' && data.path.length > 0) failure.path = data.path;
+          if (typeof data.version === 'string') failure.version = data.version;
+        }
         throw failure;
       }
       if (data === null || typeof data !== 'object' || data.ok !== true
@@ -953,6 +1740,7 @@ window.__ModuleLoader__.load({
         result = await fetchInclude(context, from, target);
       } catch (error) {
         if (context.signal !== undefined && context.signal !== null && context.signal.aborted) throw error;
+        watchFailedFile(context, error);
         const code = error !== null && typeof error === 'object' && typeof error.code === 'string'
           ? error.code
           : '';
@@ -1034,7 +1822,7 @@ window.__ModuleLoader__.load({
      * Convert AsciiDoc source to HTML with the vendored core.
      * @param {string} text - source text.
      * @param {boolean} withSourceMap - annotate blocks with `data-source-line`.
-     * @param {{ sessionId: string, mainPath: string, t: Function, signal?: AbortSignal } | null} include - include context.
+     * @param {{ sessionId: string, mainPath: string, t: Function, signal?: AbortSignal, dark?: boolean, plantumlRenderer?: Function, plantumlCache?: Map<string, object> } | null} include - include context.
      * @returns {Promise<{ html: string, includeFiles: Array<{ path: string, version: string }>, includeRoots: Record<string, number> }>} result.
      */
     async function convertSource(text, withSourceMap, include) {
@@ -1047,7 +1835,11 @@ window.__ModuleLoader__.load({
       if (include !== null && include !== undefined
         && typeof include.sessionId === 'string' && include.sessionId.length > 0
         && typeof include.mainPath === 'string' && include.mainPath.length > 0) {
-        context = createIncludeContext(include.sessionId, include.mainPath, include.t, include.signal);
+        context = createIncludeContext(include.sessionId, include.mainPath, include.t, include.signal, {
+          dark: include.dark === true,
+          plantumlRenderer: include.plantumlRenderer,
+          plantumlCache: include.plantumlCache,
+        });
         options.extension_registry = createIncludeRegistry(context);
       }
       const html = await AsciidoctorCore.convert(text, options);
@@ -1067,10 +1859,11 @@ window.__ModuleLoader__.load({
      * @param {string | undefined} includeSession - session authorizing include reads.
      * @param {string | undefined} includeMain - absolute path of the main document.
      * @param {Function | undefined} includeT - locale lookup for include diagnostics.
-     * @param {number} includeRevision - changes when an included file version changes.
+     * @param {number} includeRevision - changes when an included or PlantUML source file version changes.
+     * @param {boolean} dark - whether the active DSH theme is dark.
      * @returns {{ html: string, error: Error | null, source: string | null, includeFiles: Array<{ path: string, version: string }>, includeRoots: Record<string, number>, pending: boolean }} state.
      */
-    function useConvertedHtml(text, enabled, delayMs, withSourceMap, includeSession, includeMain, includeT, includeRevision) {
+    function useConvertedHtml(text, enabled, delayMs, withSourceMap, includeSession, includeMain, includeT, includeRevision, dark) {
       const [state, setState] = React.useState({
         html: '',
         error: null,
@@ -1090,7 +1883,14 @@ window.__ModuleLoader__.load({
           }
           const include = typeof includeSession === 'string' && includeSession.length > 0
             && typeof includeMain === 'string' && includeMain.length > 0
-            ? { sessionId: includeSession, mainPath: includeMain, t: includeT, signal: controller.signal }
+            ? {
+              sessionId: includeSession,
+              mainPath: includeMain,
+              t: includeT,
+              signal: controller.signal,
+              dark: dark === true,
+              plantumlCache: plantUmlHtmlCache,
+            }
             : null;
           convertSource(text, withSourceMap, include).then(
             (result) => {
@@ -1118,7 +1918,7 @@ window.__ModuleLoader__.load({
           if (timer !== null) clearTimeout(timer);
           controller.abort();
         };
-      }, [text, enabled, delayMs, withSourceMap, includeSession, includeMain, includeT, includeRevision]);
+      }, [text, enabled, delayMs, withSourceMap, includeSession, includeMain, includeT, includeRevision, dark]);
       return {
         ...state,
         pending: state.source !== text,
@@ -1161,7 +1961,10 @@ window.__ModuleLoader__.load({
           for (let index = 0; index < composed.length; index += 1) {
             const node = composed[index];
             if (node === null || typeof node !== 'object') continue;
-            if (anchor === null && node.tagName === 'A') anchor = node;
+            if (anchor === null && typeof node.getAttribute === 'function'
+              && typeof node.localName === 'string' && node.localName.toLowerCase() === 'a') {
+              anchor = node;
+            }
             if (annotated === null && typeof node.getAttribute === 'function') {
               const sourceLine = node.getAttribute('data-source-line');
               if (sourceLine !== null) annotated = node;
@@ -1230,7 +2033,7 @@ window.__ModuleLoader__.load({
           article.replaceChildren();
           return;
         }
-        article.replaceChildren(...Array.from(clean.childNodes));
+        article.replaceChildren(clean);
         decorate(article);
       }, [html]);
 
@@ -1238,29 +2041,57 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * Component-encode one file address segment, matching DSH's file-address
+     * grammar. A literal `#`, `?`, or `%` would otherwise truncate or corrupt
+     * the address before the resource provider parses it.
+     * @param {string} segment - one id or path segment.
+     * @returns {string} the encoded segment.
+     */
+    function encodeFileAddressSegment(segment) {
+      return encodeURIComponent(String(segment)).replace(/%3A/gi, ':');
+    }
+
+    /**
+     * Build the resource address of a file read through one session.
+     * @param {string} session - session id.
+     * @param {string} path - absolute or workspace-relative file path.
+     * @returns {string} the component-encoded `dsh-resource://file/session/...` address.
+     */
+    function sessionFileAddress(session, path) {
+      const normalized = String(path).replace(/\\/g, '/').replace(/^(?:\.\/)+/, '');
+      const encodedPath = normalized.split('/').map(encodeFileAddressSegment).join('/');
+      return 'dsh-resource://file/session/' + encodeFileAddressSegment(session) + '/' + encodedPath;
+    }
+
+    /**
      * Observe one included file's resource version so the preview re-renders when
-     * the file changes. Renders nothing.
+     * the file changes or disappears. A failed resource reports the empty state,
+     * which distinguishes deletion from its retained last version. Renders nothing.
      * @param {object} props - session, included file, the resource hook, and version callback.
      * @returns {null} no DOM.
      */
     function IncludeWatch({ session, file, useResource, onVersion }) {
-      const address = 'dsh-resource://file/session/' + session + '/' + file.path;
+      const address = sessionFileAddress(session, file.path);
       const meta = useResource(address);
       const value = meta !== null && meta !== undefined ? meta.value : undefined;
-      const version = value !== undefined && value !== null && typeof value.version === 'string'
-        ? value.version
-        : '';
+      const failure = meta !== null && meta !== undefined ? meta.failure : undefined;
+      const live = failure === undefined || failure === null
+        ? value !== undefined && value !== null && typeof value.version === 'string' && value.version.length > 0
+        : false;
+      // null means the first frame has not arrived yet; '' means the resource is
+      // currently unavailable (missing, failed stat, or outside its provider).
+      const version = failure !== undefined && failure !== null ? '' : (live ? value.version : null);
       const onVersionRef = React.useRef(onVersion);
       onVersionRef.current = onVersion;
       React.useEffect(() => {
-        if (version.length === 0) return;
+        if (version === null) return;
         onVersionRef.current(file.path, version);
       }, [file.path, version]);
       return null;
     }
 
     /**
-     * Watch every file an include expansion read.
+     * Watch every file an include expansion read or tried to read.
      * @param {object} props - session, included files, the resource hook, and version callback.
      * @returns {React.ReactElement | null} hidden watchers.
      */
@@ -1281,7 +2112,7 @@ window.__ModuleLoader__.load({
      * @param {object} props - accumulated source text, the locale `t`, and the file resource identity.
      * @returns {React.ReactElement} the preview wrapper.
      */
-    function ReadOnlyDocument({ text, t, sessionId, resourceAddress, useResource }) {
+    function ReadOnlyDocument({ text, t, sessionId, resourceAddress, useResource, dark }) {
       const meta = useResource(resourceAddress);
       const value = meta !== null && meta !== undefined ? meta.value : undefined;
       const mainPath = value !== undefined && value !== null && typeof value.absolutePath === 'string'
@@ -1299,6 +2130,7 @@ window.__ModuleLoader__.load({
         mainPath,
         t,
         includeRevision,
+        dark === true,
       );
       React.useEffect(() => {
         for (const file of rendered.includeFiles) knownIncludes.current.set(file.path, file.version);
@@ -1306,6 +2138,7 @@ window.__ModuleLoader__.load({
       const onIncludeVersion = React.useCallback((path, version) => {
         if (knownIncludes.current.get(path) === version) return;
         knownIncludes.current.set(path, version);
+        clearPlantUmlHtmlCache();
         setIncludeRevision((current) => current + 1);
       }, []);
       const hasText = text.trim().length > 0;
@@ -1427,6 +2260,52 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * Whether the current DSH theme resolves to the dark palette.
+     * @returns {boolean} true in dark mode.
+     */
+    function readDarkTheme() {
+      const theme = runtimeCtx !== null && typeof runtimeCtx === 'object' ? runtimeCtx.theme : undefined;
+      if (theme !== undefined && theme !== null && typeof theme.getTheme === 'function') {
+        try {
+          const snapshot = theme.getTheme();
+          if (snapshot !== null && snapshot !== undefined
+            && snapshot.active !== null && snapshot.active !== undefined
+            && typeof snapshot.active.colorScheme === 'string') {
+            return snapshot.active.colorScheme === 'dark';
+          }
+        } catch (error) {
+          // Fall through to the document marker.
+        }
+      }
+      return typeof document !== 'undefined' && document.body !== null
+        && typeof document.body.hasAttribute === 'function'
+        && document.body.hasAttribute('data-ds-dark-theme');
+    }
+
+    /**
+     * Subscribe a preview component to the DSH theme color scheme so PlantUML
+     * diagrams re-render when the palette switches.
+     * @returns {boolean} true in dark mode.
+     */
+    function useDarkTheme() {
+      const [dark, setDark] = React.useState(readDarkTheme);
+      React.useEffect(() => {
+        const ctx = runtimeCtx;
+        if (ctx === null || ctx === undefined || typeof ctx.on !== 'function') {
+          setDark(readDarkTheme());
+          return undefined;
+        }
+        const update = () => setDark(readDarkTheme());
+        const dispose = ctx.on('theme/change', update);
+        update();
+        return () => {
+          if (typeof dispose === 'function') dispose();
+        };
+      }, []);
+      return dark;
+    }
+
+    /**
      * Read a whole file through the workspace Remote as exact UTF-8 text.
      *
      * Complete bytes, not pages: the paged text reader joins lines with `\n`
@@ -1500,6 +2379,10 @@ window.__ModuleLoader__.load({
           ? data.code
           : 'http-' + response.status;
         failure.status = response.status;
+        if (data !== null && typeof data === 'object') {
+          if (typeof data.path === 'string' && data.path.length > 0) failure.path = data.path;
+          if (typeof data.version === 'string') failure.version = data.version;
+        }
         throw failure;
       }
       return data !== null && typeof data === 'object' ? data : { version: '' };
@@ -1725,7 +2608,7 @@ window.__ModuleLoader__.load({
      * @returns {React.ReactElement} the editor surface.
      */
     function AsciiDocEditor(props) {
-      const { tab, edit, sessionId, resourceAddress, useResource, t } = props;
+      const { tab, edit, sessionId, resourceAddress, useResource, t, dark } = props;
       const meta = useResource(resourceAddress);
       const value = meta !== null && meta !== undefined ? meta.value : undefined;
       const absolutePath = value !== undefined && value !== null && typeof value.absolutePath === 'string'
@@ -1733,6 +2616,12 @@ window.__ModuleLoader__.load({
         : undefined;
       const observedVersion = value !== undefined && value !== null && typeof value.version === 'string'
         ? value.version
+        : undefined;
+      // The workspace provider reports the complete file size when the backend
+      // knows it. Refuse an oversize edit before downloading the bytes; the
+      // read result still checks the size as a fallback for providers without it.
+      const declaredBytes = value !== undefined && value !== null && typeof value.bytes === 'number'
+        ? value.bytes
         : undefined;
       const session = sessionOfAddress(resourceAddress) || sessionId;
       const [mode, setMode] = React.useState('split');
@@ -1759,6 +2648,7 @@ window.__ModuleLoader__.load({
         mainPath,
         t,
         includeRevision,
+        dark === true,
       );
       React.useEffect(() => {
         for (const file of converted.includeFiles) knownIncludes.current.set(file.path, file.version);
@@ -1766,6 +2656,7 @@ window.__ModuleLoader__.load({
       const onIncludeVersion = React.useCallback((path, version) => {
         if (knownIncludes.current.get(path) === version) return;
         knownIncludes.current.set(path, version);
+        clearPlantUmlHtmlCache();
         setIncludeRevision((current) => current + 1);
       }, []);
       const lineCount = React.useMemo(
@@ -1776,6 +2667,15 @@ window.__ModuleLoader__.load({
       // Read the whole file when the action enters edit mode.
       React.useEffect(() => {
         if (edit.phase !== 'loading' || absolutePath === undefined) return undefined;
+        if (declaredBytes !== undefined && declaredBytes > MAX_EDIT_BYTES) {
+          updateEdit(tab.id, {
+            phase: 'error',
+            saving: false,
+            error: t('tooLarge'),
+            errorKind: 'load',
+          });
+          return undefined;
+        }
         const controller = new AbortController();
         readWholeFile(session, absolutePath, controller.signal).then(
           (result) => {
@@ -1814,7 +2714,7 @@ window.__ModuleLoader__.load({
           },
         );
         return () => controller.abort();
-      }, [edit.phase, absolutePath, session, sessionId, tab.id]);
+      }, [edit.phase, absolutePath, session, sessionId, tab.id, declaredBytes]);
 
       // If the file metadata never arrives, do not leave the pane on "Reading…".
       React.useEffect(() => {
@@ -1898,6 +2798,9 @@ window.__ModuleLoader__.load({
       const save = React.useCallback(async (force) => {
         const current = editStateOf(tab.id);
         if (current.phase !== 'ready' || current.saving || current.path.length === 0) return;
+        // The Save button is disabled while clean, but Ctrl+S reaches this path
+        // directly; do not rewrite the file and churn its version for no change.
+        if (force !== true && !current.dirty) return;
         updateEdit(tab.id, { saving: true });
         const controller = new AbortController();
         saveAbort.current = controller;
@@ -2260,6 +3163,7 @@ window.__ModuleLoader__.load({
       const text = props.content !== undefined && props.content.kind === 'text' ? props.content.text : '';
       const { tab } = props.useTabInfo();
       const edit = useEditState(tab.id);
+      const dark = useDarkTheme();
 
       // Clear the draft when the tab itself is disposed, not on a tab switch.
       React.useEffect(() => {
@@ -2287,6 +3191,7 @@ window.__ModuleLoader__.load({
             resourceAddress: props.resourceAddress,
             useResource: props.useResource,
             t,
+            dark,
           })
           : h(ReadOnlyDocument, {
             text,
@@ -2294,6 +3199,7 @@ window.__ModuleLoader__.load({
             sessionId: props.sessionId,
             resourceAddress: props.resourceAddress,
             useResource: props.useResource,
+            dark,
           }),
       );
     }
@@ -2335,13 +3241,22 @@ window.__ModuleLoader__.load({
         )),
         'asciidoc-preview: edit action',
       );
+      ctx.effect(
+        () => () => {
+          plantUmlRenderer.dispose();
+          clearPlantUmlHtmlCache();
+        },
+        'asciidoc-preview: PlantUML renderer',
+      );
     }
 
     return {
-      inject: ['slots', 'locale', 'documentPreviews', 'remote', 'remote.workspaceFiles'],
+      inject: ['slots', 'locale', 'documentPreviews', 'remote', 'remote.workspaceFiles', 'theme'],
       apply,
       __test: {
         convertSource,
+        sanitize,
+        sessionFileAddress,
         parseIncludeFilters,
         splitIncludeLines,
         filterLinesByLinenos,

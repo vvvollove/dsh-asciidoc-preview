@@ -5,9 +5,10 @@ English | [Русский](README.ru.md)
 Renders AsciiDoc files in the DeepSeek Harness Web GUI. Open an `.adoc`,
 `.asciidoc`, or `.ad` file in the right Sidebar's document preview and read it as
 formatted HTML instead of source text. Includes are expanded from the same
-workspace, so the rendered document reads as one continuous text. The pencil
-action in the preview header opens a split editor with a live preview, so the
-source and its rendering stay side by side.
+workspace, so the rendered document reads as one continuous text, and PlantUML
+blocks and `plantuml::` directives render to SVG locally. The pencil action in
+the preview header opens a split editor with a live preview, so the source and
+its rendering stay side by side.
 
 ## Install
 
@@ -31,8 +32,10 @@ dsh plugin --profile <profile> add dsh-asciidoc-preview
 Repository: <https://github.com/vvvollove/dsh-asciidoc-preview>
 
 Examples: [examples/preview-demo.adoc](examples/preview-demo.adoc),
-[examples/include-demo.adoc](examples/include-demo.adoc), and
-[examples/include-tags-demo.adoc](examples/include-tags-demo.adoc).
+[examples/include-demo.adoc](examples/include-demo.adoc),
+[examples/include-tags-demo.adoc](examples/include-tags-demo.adoc),
+[examples/plantuml-inline-demo.adoc](examples/plantuml-inline-demo.adoc), and
+[examples/plantuml-include-demo.adoc](examples/plantuml-include-demo.adoc).
 
 ## What it adds
 
@@ -40,7 +43,8 @@ The plugin registers a document renderer for the three AsciiDoc suffixes with th
 right Sidebar's document preview. The preview's existing workspace file list and
 its in-pane navigator choose the file; the preview's file observation reloads the
 content and this renderer re-converts it when the file changes on disk. Included
-files are watched too, so a change to an included document refreshes the preview.
+files are watched too, so a change, removal, or later creation of an included
+document refreshes the preview.
 
 - Viewer menu: the preview header shows **AsciiDoc** as the active viewer, with
   **Plain text** still offered for the source.
@@ -72,7 +76,22 @@ files are watched too, so a change to an included document refreshes the preview
   it still shows the `include::` directive, and saving writes only the main file.
   A missing include without `opts=optional`, an include outside the workspace, a
   cycle, an over-deep include, a remote URL, or a non-AsciiDoc target renders an
-  inline dashed placeholder; `opts=optional` drops a missing include.
+  inline dashed placeholder; `opts=optional` drops a missing include. Missing
+  include targets and PlantUML sources stay watched, so creating or restoring a
+  file refreshes the preview; removing a file replaces its included content with
+  the corresponding placeholder or error.
+- PlantUML: `[plantuml, ...]` blocks and `plantuml::file.puml[...]` directives
+  render as SVG in the read-only preview and in the live split preview. The
+  engine is the vendored MIT `@plantuml/core` 1.2026.10 running in a hidden
+  same-origin iframe; no server, Java, or network is used. Diagrams follow the
+  active light/dark theme. `.puml`, `.iuml`, `.plantuml`, and `.pu` sources are
+  read through a workspace-confined Host route; local `!include`, `!includesub`,
+  and local-folder `!theme` paths resolve relative to the document or diagram
+  file and are watched for changes. The renderer document carries a CSP that
+  limits it to this origin, so remote URL includes never leave the browser. The
+  PlantUML standard library (C4, AWS, Kubernetes, ...) is not vendored; the
+  bundled themes, OpenIconic, and emoji sprites are served locally. Only SVG is
+  produced for the preview; no image files are written.
 - Shadow DOM: the converted document is painted into a shadow root with its own
   stylesheet, so Asciidoctor markup, tables, and code blocks cannot restyle the
   Harness UI.
@@ -84,16 +103,19 @@ files are watched too, so a change to an included document refreshes the preview
   and size settings.
 - Callouts and icons: code callouts become numbered badges and `icon:name[]`
   macros render as glyphs instead of missing images.
-- Local conversion with explicit includes: rendering happens in the browser with
-  a vendored copy of `@asciidoctor/core` 4.3.0. The conversion makes no network
-  request. `safe: 'secure'` remains; includes are read only through the plugin's
-  Host include route, which confines reads to the session workspace and refuses
-  remote URLs. Remote or absolute images referenced by the document may still be
-  loaded by the browser.
-- Sanitized output: raw HTML passthrough blocks are parsed in an inert document
-  first. Scripts, frames, styles, form controls, event handlers, `javascript:`
-  URLs, and inline positioning are removed before the fragment enters the shadow
-  tree.
+- Local conversion with explicit includes and diagrams: rendering happens in the
+  browser with a vendored copy of `@asciidoctor/core` 4.3.0 and the vendored
+  PlantUML engine. The conversion and diagram renderer make no network request.
+  `safe: 'secure'` remains; includes are read only through the plugin's Host
+  routes, which confine reads to the session workspace and refuse remote URLs.
+  Remote or absolute images referenced by the document may still be loaded by
+  the browser.
+- Sanitized output: raw HTML passthrough blocks pass through the vendored
+  DOMPurify 3.5.1 before they enter the shadow tree. Scripts, frames, styles,
+  form controls, event handlers, `javascript:` and other unsafe URLs, SVG
+  animation elements, and inline positioning are removed. The vendored build
+  also covers malformed SVG links and encoded URL schemes; if DOMPurify cannot
+  initialize, the preview paints nothing rather than unsanitized markup.
 - Localized copy: English, Russian, and Chinese; other locales fall back to
   English.
 
@@ -104,8 +126,8 @@ files are watched too, so a change to an included document refreshes the preview
 2. Open the right Sidebar (the panel toggle in the conversation header).
 3. Pick a `.adoc`, `.asciidoc`, or `.ad` file from the workspace file list, or
    use the preview's navigator toggle to choose another file.
-4. Includes are expanded in the preview. To edit an included file, open it from
-   the workspace list as its own document.
+4. Includes are expanded and PlantUML blocks render locally in the preview. To
+   edit an included file, open it from the workspace list as its own document.
 5. Edit and save the file; the preview re-renders automatically. Use the reload
    control to force a read, and **Plain text** in the viewer menu to see the
    source.
@@ -128,8 +150,8 @@ can still preview includes.
 
 ## Build
 
-`client.js` is generated from `src/client.template.js` and
-`vendor/asciidoctor-browser.esm.js`:
+`client.js` is generated from `src/client.template.js`,
+`vendor/asciidoctor-browser.esm.js`, and `vendor/dompurify/purify.es.mjs`:
 
 ```sh
 node scripts/build-client.mjs
@@ -137,10 +159,24 @@ node scripts/smoke-test.mjs
 node scripts/host-smoke-test.mjs
 ```
 
-Node.js 20 or newer is the only requirement; the scripts use Node built-ins and
-the vendored Asciidoctor browser build, so there are no dependency installs. Run
-the smoke tests before the build to check the committed `client.js` against the
-template, then build and confirm the bundle is current.
+Node.js 20 or newer is the only requirement for the offline checks; the scripts
+use Node built-ins and the vendored engines, so there are no dependency installs.
+Run the smoke tests before the build to check the committed `client.js` against
+the template, then build and confirm the bundle is current.
+
+The optional browser smoke test boots the real hidden PlantUML renderer in
+headless Chrome or Edge. It renders an inline diagram and a `plantuml::` file with
+a local `!include`, checks light and dark SVGs, watched dependencies, the
+DOMPurify sanitizer, and that a remote include never reaches another origin:
+
+```sh
+node scripts/plantuml-browser-test.mjs
+```
+
+This optional test also needs Node.js 22 or newer for its built-in WebSocket
+client. Set `PLANTUML_TEST_BROWSER` to choose a browser executable when discovery
+does not find one. On Windows the browser needs access to its named pipes, so this
+one test may need to run outside a restrictive sandbox.
 
 ## Limitations
 
@@ -179,17 +215,32 @@ template, then build and confirm the bundle is current.
   `include::` inside a listing block is processed like a real include — escape it
   as `\include::...[]` to show the directive literally.
 - **Included-file watching depends on the file provider.** The preview refetches
-  an included file when its resource version changes. A backend without watch
-  support (for example SSH) does not refresh included files automatically.
+  an included file when its resource version changes. A missing or removed
+  target keeps its resource address, so the provider's creation and absence
+  notices also refresh the preview. A backend without watch support (for example
+  SSH) does not refresh included files automatically.
 - **Duplicate includes render separately.** The same file included twice appears
   twice and each occurrence maps clicks to its own include line.
+- **PlantUML is local and limited to the bundled engine.** Diagrams render on the
+  vendored `@plantuml/core` 1.2026.10 in a hidden iframe. Only SVG is produced for
+  the preview; `format` and target names do not create image files. Remote URL
+  includes are blocked by the renderer CSP, and the PlantUML standard library
+  (`<C4/...>`, AWS, Kubernetes, ...) is not included, so diagrams that need it
+  cannot render locally. Local `!include`, `!includesub`, and local-folder
+  `!theme` files resolve inside the session workspace, must be `.puml`, `.iuml`,
+  `.plantuml`, or `.pu`, and are read up to 2 MiB each. Those source files are
+  watched like AsciiDoc includes. The split editor edits only the main AsciiDoc
+  file, not `.puml` sources. Rendering is serialized through one hidden iframe, so
+  very large diagrams use CPU and memory in that frame.
 - **No docinfo or general Asciidoctor extensions.** The plugin's include processor
-  is the only extension; `safe: 'secure'` still refuses all built-in file access.
+  and its PlantUML block/macro processors are the only extensions; `safe: 'secure'`
+  still refuses all built-in file access.
 - **Paged read-only view, bounded editor.** The read-only preview reads text in
   bounded pages; very large documents show what has been read so far. The split
-  editor reads the complete file and refuses files above 8 MiB up front, matching
-  the Host save cap. Each included file is read whole up to 2 MiB; the total
-  included text is limited to 8 MiB.
+  editor reads the complete file and refuses files above 8 MiB using the
+  provider's reported size, matching the Host save cap; providers that omit the
+  size get a post-read check as a fallback. Each included file is read whole up
+  to 2 MiB; the total included text is limited to 8 MiB.
 - **A metadata failure can still race.** External-change detection rides the
   preview owner's file observation. A deleted file is reported when the resource
   fails or the save returns `not-found`; a transient watch failure may delay that
@@ -201,11 +252,16 @@ template, then build and confirm the bundle is current.
 
 ## Security
 
-The Host save route, the read-only include route, and their constraints are
-described in [SECURITY.md](SECURITY.md). The plugin makes no network requests for
-rendering or includes and does not read credentials.
+The Host save route, the read-only include route, the PlantUML source route, the
+fixed PlantUML asset route, and their constraints are described in
+[SECURITY.md](SECURITY.md). The plugin does not fetch remote includes or diagram
+sources and does not read credentials; the browser may still load remote images
+or styles referenced by a document.
 
 ## License
 
 Plugin code: MIT (see [LICENSE](LICENSE)). Vendored `@asciidoctor/core` browser
-build: MIT, see `vendor/asciidoctor-LICENSE.txt`.
+build: MIT, see `vendor/asciidoctor-LICENSE.txt`. Vendored PlantUML engine
+(`@plantuml/core` 1.2026.10, with its bundled layout, theme, and sprite files):
+MIT, see `vendor/plantuml/LICENSE`. Vendored DOMPurify 3.5.1: Apache-2.0 or
+MPL-2.0, see `vendor/dompurify/LICENSE`.

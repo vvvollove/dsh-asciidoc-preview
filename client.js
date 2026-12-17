@@ -24,9 +24,9 @@ window.__ModuleLoader__.load({
     /** File suffixes this renderer claims. */
     const EXTENSIONS = ['adoc', 'asciidoc', 'ad'];
 
-    // The browser build of @asciidoctor/core is an ES module with a single
-    // trailing export statement; scripts/build-client.mjs turns it into this
-    // self-contained IIFE namespace.
+    // The browser builds of @asciidoctor/core and DOMPurify are ES modules with
+    // single trailing export statements; scripts/build-client.mjs turns them into
+    // self-contained IIFE namespaces.
     const AsciidoctorCore = (function () {
 'use strict';
 var version = "4.3.0";
@@ -28273,6 +28273,2657 @@ return {
   load: load
 };
 })();
+    /** Vendored DOMPurify default export. */
+    const DOMPurify = (function () {
+'use strict';
+/*! @license DOMPurify 3.5.1 | (c) Cure53 and other contributors | Released under the Apache license 2.0 and Mozilla Public License 2.0 | github.com/cure53/DOMPurify/blob/3.5.1/LICENSE */
+function _OverloadYield(e, d) {
+	this.v = e, this.k = d;
+}
+function _arrayLikeToArray(r, a) {
+	(null == a || a > r.length) && (a = r.length);
+	for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e];
+	return n;
+}
+function _iterableToArrayLimit(r, t) {
+	var e = null == r ? null : "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"];
+	if (Array.isArray(r) && (null == e || e === ("undefined" != typeof Symbol && [][Symbol.iterator]) || e === []["@@iterator"])) return r;
+	if (null != e) {
+		var l, n, i, a, u = [], o = !0, f = !1;
+		try {
+			if (i = (e = e.call(r)).next, 0 === t) {
+				if (Object(e) !== e) return;
+				o = !1;
+			} else for (; !(o = (l = i.call(e)).done) && (u.push(l.value), u.length !== t); o = !0);
+		} catch (r) {
+			f = !0, n = r;
+		} finally {
+			try {
+				if (!o && null != e.return && (a = e.return(), Object(a) !== a)) return;
+			} finally {
+				if (f) throw n;
+			}
+		}
+		return u;
+	}
+}
+function _nonIterableRest() {
+	throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
+}
+/*! regenerator-runtime -- Copyright (c) 2014-present, Facebook, Inc. -- license (MIT): https://github.com/babel/babel/blob/main/packages/babel-helpers/LICENSE */
+function _slicedToArray(r, e) {
+	return _iterableToArrayLimit(r, e) || _unsupportedIterableToArray(r, e) || _nonIterableRest();
+}
+function _unsupportedIterableToArray(r, a) {
+	if (r) {
+		if ("string" == typeof r) return _arrayLikeToArray(r, a);
+		var t = {}.toString.call(r).slice(8, -1);
+		return "Object" === t && r.constructor && (t = r.constructor.name), "Map" === t || "Set" === t ? Array.from(r) : "Arguments" === t || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(t) ? _arrayLikeToArray(r, a) : void 0;
+	}
+}
+function AsyncGenerator(e) {
+	var t, n;
+	function resume(t, n) {
+		try {
+			var r = e[t](n), o = r.value, u = o instanceof _OverloadYield;
+			Promise.resolve(u ? o.v : o).then(function(n) {
+				if (u) {
+					var i = "return" === t && o.k ? t : "next";
+					if (!o.k || n.done) return resume(i, n);
+					n = e[i](n).value;
+				}
+				settle(!!r.done, n);
+			}, function(e) {
+				resume("throw", e);
+			});
+		} catch (e) {
+			settle(2, e);
+		}
+	}
+	function settle(e, r) {
+		2 === e ? t.reject(r) : t.resolve({
+			value: r,
+			done: e
+		}), (t = t.next) ? resume(t.key, t.arg) : n = null;
+	}
+	this._invoke = function(e, r) {
+		return new Promise(function(o, u) {
+			var i = {
+				key: e,
+				arg: r,
+				resolve: o,
+				reject: u,
+				next: null
+			};
+			n ? n = n.next = i : (t = n = i, resume(e, r));
+		});
+	}, "function" != typeof e.return && (this.return = void 0);
+}
+AsyncGenerator.prototype["function" == typeof Symbol && Symbol.asyncIterator || "@@asyncIterator"] = function() {
+	return this;
+}, AsyncGenerator.prototype.next = function(e) {
+	return this._invoke("next", e);
+}, AsyncGenerator.prototype.throw = function(e) {
+	return this._invoke("throw", e);
+}, AsyncGenerator.prototype.return = function(e) {
+	return this._invoke("return", e);
+};
+const entries = Object.entries;
+const objectKeys = Object.keys;
+const setPrototypeOf = Object.setPrototypeOf;
+const isFrozen = Object.isFrozen;
+const getPrototypeOf = Object.getPrototypeOf;
+const getOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
+let freeze = Object.freeze;
+let seal = Object.seal;
+let create = Object.create;
+let _ref = typeof Reflect !== "undefined" && Reflect;
+let apply = _ref.apply;
+let construct = _ref.construct;
+if (!freeze) freeze = function freeze(x) {
+	return x;
+};
+if (!seal) seal = function seal(x) {
+	return x;
+};
+if (!apply) apply = function apply(func, thisArg) {
+	for (var _len = arguments.length, args = new Array(_len > 2 ? _len - 2 : 0), _key = 2; _key < _len; _key++) args[_key - 2] = arguments[_key];
+	return func.apply(thisArg, args);
+};
+if (!construct) construct = function construct(Func) {
+	for (var _len2 = arguments.length, args = new Array(_len2 > 1 ? _len2 - 1 : 0), _key2 = 1; _key2 < _len2; _key2++) args[_key2 - 1] = arguments[_key2];
+	return new Func(...args);
+};
+const arrayForEach = unapply(Array.prototype.forEach);
+const arrayLastIndexOf = unapply(Array.prototype.lastIndexOf);
+const arrayPop = unapply(Array.prototype.pop);
+const arrayPush = unapply(Array.prototype.push);
+const arraySlice = unapply(Array.prototype.slice);
+const arraySplice = unapply(Array.prototype.splice);
+const arrayIsArray = Array.isArray;
+const setCreate = unconstruct(Set);
+const setAdd = unapply(Set.prototype.add);
+const setHas = unapply(Set.prototype.has);
+const setDelete = unapply(Set.prototype.delete);
+const mapCreate = unconstruct(Map);
+const mapGet = unapply(Map.prototype.get);
+const mapSet = unapply(Map.prototype.set);
+const stringToLowerCase = unapply(String.prototype.toLowerCase);
+const stringToString = unapply(String.prototype.toString);
+const stringMatch = unapply(String.prototype.match);
+const stringReplace = unapply(String.prototype.replace);
+const stringIndexOf = unapply(String.prototype.indexOf);
+const stringTrim = unapply(String.prototype.trim);
+const numberToString = unapply(Number.prototype.toString);
+const booleanToString = unapply(Boolean.prototype.toString);
+const bigintToString = typeof BigInt === "undefined" ? null : unapply(BigInt.prototype.toString);
+const symbolToString = typeof Symbol === "undefined" ? null : unapply(Symbol.prototype.toString);
+const objectHasOwnProperty = unapply(Object.prototype.hasOwnProperty);
+const objectToString = unapply(Object.prototype.toString);
+const regExpTestRaw = RegExp.prototype.test;
+const regExpTest = function regExpTest(regExp, value) {
+	if (regExp instanceof RegExp) regExp.lastIndex = 0;
+	return apply(regExpTestRaw, regExp, [value]);
+};
+const typeErrorCreate = unconstruct(TypeError);
+/**
+* Creates a new function that calls the given function with a specified thisArg and arguments.
+*
+* @param func - The function to be wrapped and called.
+* @returns A new function that calls the given function with a specified thisArg and arguments.
+*/
+function unapply(func) {
+	return function(thisArg) {
+		for (var _len3 = arguments.length, args = new Array(_len3 > 1 ? _len3 - 1 : 0), _key3 = 1; _key3 < _len3; _key3++) args[_key3 - 1] = arguments[_key3];
+		return apply(func, thisArg, args);
+	};
+}
+/**
+* Creates a new function that constructs an instance of the given constructor function with the provided arguments.
+*
+* @param func - The constructor function to be wrapped and called.
+* @returns A new function that constructs an instance of the given constructor function with the provided arguments.
+*/
+function unconstruct(Func) {
+	return function() {
+		for (var _len4 = arguments.length, args = new Array(_len4), _key4 = 0; _key4 < _len4; _key4++) args[_key4] = arguments[_key4];
+		return construct(Func, args);
+	};
+}
+/**
+* Add properties to a lookup table
+*
+* @param set - The set to which elements will be added.
+* @param array - The array containing elements to be added to the set.
+* @param transformCaseFunc - An optional function to transform the case of each element before adding to the set.
+* @returns The modified set with added elements.
+*/
+function addToSet(set, array) {
+	let transformCaseFunc = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : stringToLowerCase;
+	if (setPrototypeOf) setPrototypeOf(set, null);
+	if (!arrayIsArray(array)) return set;
+	let l = array.length;
+	while (l--) {
+		let element = array[l];
+		if (typeof element === "string") {
+			const lcElement = transformCaseFunc(element);
+			if (lcElement !== element) {
+				if (!isFrozen(array)) array[l] = lcElement;
+				element = lcElement;
+			}
+		}
+		set[element] = true;
+	}
+	return set;
+}
+/**
+* Clean up an array to harden against CSPP
+*
+* @param array - The array to be cleaned.
+* @returns The cleaned version of the array
+*/
+function cleanArray(array) {
+	for (let index = 0; index < array.length; index++) if (!objectHasOwnProperty(array, index)) array[index] = null;
+	return array;
+}
+/**
+* Shallow clone an object
+*
+* @param object - The object to be cloned.
+* @returns A new object that copies the original.
+*/
+function clone(object) {
+	const newObject = create(null);
+	for (const _ref2 of entries(object)) {
+		var _ref3 = _slicedToArray(_ref2, 2);
+		const property = _ref3[0];
+		const value = _ref3[1];
+		if (objectHasOwnProperty(object, property)) {
+			if (arrayIsArray(value)) newObject[property] = cleanArray(value);
+			else if (value && typeof value === "object" && value.constructor === Object) newObject[property] = clone(value);
+			else newObject[property] = value;
+		}
+	}
+	return newObject;
+}
+/**
+* Copy a flat lookup table
+*
+* @param set - The set to copy.
+* @returns A new prototype-free set with the same entries.
+*/
+function cloneSet(set) {
+	const newSet = create(null);
+	const keys = objectKeys(set);
+	let l = keys.length;
+	while (l--) newSet[keys[l]] = set[keys[l]];
+	return newSet;
+}
+/**
+* Convert non-node values into strings without depending on direct property access.
+*
+* @param value - The value to stringify.
+* @returns A string representation of the provided value.
+*/
+function stringifyValue(value) {
+	switch (typeof value) {
+		case "string": return value;
+		case "number": return numberToString(value);
+		case "boolean": return booleanToString(value);
+		case "bigint": return bigintToString ? bigintToString(value) : "0";
+		case "symbol": return symbolToString ? symbolToString(value) : "Symbol()";
+		case "undefined": return objectToString(value);
+		case "function":
+		case "object": {
+			if (value === null) return objectToString(value);
+			const valueAsRecord = value;
+			const valueToString = lookupGetter(valueAsRecord, "toString");
+			if (typeof valueToString === "function") {
+				const stringified = valueToString(valueAsRecord);
+				return typeof stringified === "string" ? stringified : objectToString(stringified);
+			}
+			return objectToString(value);
+		}
+		default: return objectToString(value);
+	}
+}
+/**
+* This method automatically checks if the prop is function or getter and behaves accordingly.
+*
+* @param object - The object to look up the getter function in its prototype chain.
+* @param prop - The property name for which to find the getter function.
+* @returns The getter function found in the prototype chain or a fallback function.
+*/
+function lookupGetter(object, prop) {
+	while (object !== null) {
+		const desc = getOwnPropertyDescriptor(object, prop);
+		if (desc) {
+			if (desc.get) return unapply(desc.get);
+			if (typeof desc.value === "function") return unapply(desc.value);
+		}
+		object = getPrototypeOf(object);
+	}
+	function fallbackValue() {
+		return null;
+	}
+	return fallbackValue;
+}
+/**
+* Like lookupGetter, but for accessor properties only, and returns null
+* instead of a null-returning fallback when no getter exists on the chain.
+* Lets a caller fall back to a direct property read in environments that
+* lack the getter, where a fallback returning null would be indistinguishable
+* from a legitimate null value (e.g. namespaceURI of a no-namespace element).
+*
+* @param object - The object (usually a prototype) to start the lookup at.
+* @param prop - The accessor property name.
+* @returns The unapplied getter, or null if none was found.
+*/
+function lookupAccessor(object, prop) {
+	while (object !== null) {
+		const desc = getOwnPropertyDescriptor(object, prop);
+		if (desc) return desc.get ? unapply(desc.get) : null;
+		object = getPrototypeOf(object);
+	}
+	return null;
+}
+function isRegex(value) {
+	if (!value) return false;
+	try {
+		regExpTest(value, "");
+		return true;
+	} catch (_unused) {
+		return false;
+	}
+}
+const html$1 = freeze([
+	"a",
+	"abbr",
+	"acronym",
+	"address",
+	"area",
+	"article",
+	"aside",
+	"audio",
+	"b",
+	"bdi",
+	"bdo",
+	"big",
+	"blink",
+	"blockquote",
+	"body",
+	"br",
+	"button",
+	"canvas",
+	"caption",
+	"center",
+	"cite",
+	"code",
+	"col",
+	"colgroup",
+	"content",
+	"data",
+	"datalist",
+	"dd",
+	"decorator",
+	"del",
+	"details",
+	"dfn",
+	"dialog",
+	"dir",
+	"div",
+	"dl",
+	"dt",
+	"element",
+	"em",
+	"fieldset",
+	"figcaption",
+	"figure",
+	"font",
+	"footer",
+	"form",
+	"h1",
+	"h2",
+	"h3",
+	"h4",
+	"h5",
+	"h6",
+	"head",
+	"header",
+	"hgroup",
+	"hr",
+	"html",
+	"i",
+	"img",
+	"input",
+	"ins",
+	"kbd",
+	"label",
+	"legend",
+	"li",
+	"main",
+	"map",
+	"mark",
+	"marquee",
+	"menu",
+	"menuitem",
+	"meter",
+	"nav",
+	"nobr",
+	"ol",
+	"optgroup",
+	"option",
+	"output",
+	"p",
+	"picture",
+	"pre",
+	"progress",
+	"q",
+	"rp",
+	"rt",
+	"ruby",
+	"s",
+	"samp",
+	"search",
+	"section",
+	"select",
+	"shadow",
+	"slot",
+	"small",
+	"source",
+	"spacer",
+	"span",
+	"strike",
+	"strong",
+	"style",
+	"sub",
+	"summary",
+	"sup",
+	"table",
+	"tbody",
+	"td",
+	"template",
+	"textarea",
+	"tfoot",
+	"th",
+	"thead",
+	"time",
+	"tr",
+	"track",
+	"tt",
+	"u",
+	"ul",
+	"var",
+	"video",
+	"wbr"
+]);
+const svg$1 = freeze([
+	"svg",
+	"a",
+	"altglyph",
+	"altglyphdef",
+	"altglyphitem",
+	"animatecolor",
+	"animatemotion",
+	"animatetransform",
+	"circle",
+	"clippath",
+	"defs",
+	"desc",
+	"ellipse",
+	"filter",
+	"font",
+	"g",
+	"glyph",
+	"glyphref",
+	"hkern",
+	"image",
+	"line",
+	"lineargradient",
+	"marker",
+	"mask",
+	"metadata",
+	"mpath",
+	"path",
+	"pattern",
+	"polygon",
+	"polyline",
+	"radialgradient",
+	"rect",
+	"stop",
+	"style",
+	"switch",
+	"symbol",
+	"text",
+	"textpath",
+	"title",
+	"tref",
+	"tspan",
+	"view",
+	"vkern"
+]);
+const svgFilters = freeze([
+	"feBlend",
+	"feColorMatrix",
+	"feComponentTransfer",
+	"feComposite",
+	"feConvolveMatrix",
+	"feDiffuseLighting",
+	"feDisplacementMap",
+	"feDistantLight",
+	"feDropShadow",
+	"feFlood",
+	"feFuncA",
+	"feFuncB",
+	"feFuncG",
+	"feFuncR",
+	"feGaussianBlur",
+	"feImage",
+	"feMerge",
+	"feMergeNode",
+	"feMorphology",
+	"feOffset",
+	"fePointLight",
+	"feSpecularLighting",
+	"feSpotLight",
+	"feTile",
+	"feTurbulence"
+]);
+const svgDisallowed = freeze([
+	"animate",
+	"color-profile",
+	"cursor",
+	"discard",
+	"font-face",
+	"font-face-format",
+	"font-face-name",
+	"font-face-src",
+	"font-face-uri",
+	"foreignobject",
+	"hatch",
+	"hatchpath",
+	"mesh",
+	"meshgradient",
+	"meshpatch",
+	"meshrow",
+	"missing-glyph",
+	"script",
+	"set",
+	"solidcolor",
+	"unknown",
+	"use"
+]);
+const mathMl$1 = freeze([
+	"math",
+	"menclose",
+	"merror",
+	"mfenced",
+	"mfrac",
+	"mglyph",
+	"mi",
+	"mlabeledtr",
+	"mmultiscripts",
+	"mn",
+	"mo",
+	"mover",
+	"mpadded",
+	"mphantom",
+	"mroot",
+	"mrow",
+	"ms",
+	"mspace",
+	"msqrt",
+	"mstyle",
+	"msub",
+	"msup",
+	"msubsup",
+	"mtable",
+	"mtd",
+	"mtext",
+	"mtr",
+	"munder",
+	"munderover",
+	"mprescripts"
+]);
+const mathMlDisallowed = freeze([
+	"maction",
+	"maligngroup",
+	"malignmark",
+	"mlongdiv",
+	"mscarries",
+	"mscarry",
+	"msgroup",
+	"mstack",
+	"msline",
+	"msrow",
+	"semantics",
+	"annotation",
+	"annotation-xml",
+	"mprescripts",
+	"none"
+]);
+const text = freeze(["#text"]);
+const html = freeze([
+	"accept",
+	"action",
+	"align",
+	"alt",
+	"autocapitalize",
+	"autocomplete",
+	"autopictureinpicture",
+	"autoplay",
+	"background",
+	"bgcolor",
+	"border",
+	"capture",
+	"cellpadding",
+	"cellspacing",
+	"checked",
+	"cite",
+	"class",
+	"clear",
+	"color",
+	"cols",
+	"colspan",
+	"command",
+	"commandfor",
+	"controls",
+	"controlslist",
+	"coords",
+	"crossorigin",
+	"datetime",
+	"decoding",
+	"default",
+	"dir",
+	"disabled",
+	"disablepictureinpicture",
+	"disableremoteplayback",
+	"download",
+	"draggable",
+	"enctype",
+	"enterkeyhint",
+	"exportparts",
+	"face",
+	"for",
+	"headers",
+	"height",
+	"hidden",
+	"high",
+	"href",
+	"hreflang",
+	"id",
+	"inert",
+	"inputmode",
+	"integrity",
+	"ismap",
+	"kind",
+	"label",
+	"lang",
+	"list",
+	"loading",
+	"loop",
+	"low",
+	"max",
+	"maxlength",
+	"media",
+	"method",
+	"min",
+	"minlength",
+	"multiple",
+	"muted",
+	"name",
+	"nonce",
+	"noshade",
+	"novalidate",
+	"nowrap",
+	"open",
+	"optimum",
+	"part",
+	"pattern",
+	"placeholder",
+	"playsinline",
+	"popover",
+	"popovertarget",
+	"popovertargetaction",
+	"poster",
+	"preload",
+	"pubdate",
+	"radiogroup",
+	"readonly",
+	"rel",
+	"required",
+	"rev",
+	"reversed",
+	"role",
+	"rows",
+	"rowspan",
+	"spellcheck",
+	"scope",
+	"selected",
+	"shape",
+	"size",
+	"sizes",
+	"slot",
+	"span",
+	"srclang",
+	"start",
+	"src",
+	"srcset",
+	"step",
+	"style",
+	"summary",
+	"tabindex",
+	"title",
+	"translate",
+	"type",
+	"usemap",
+	"valign",
+	"value",
+	"width",
+	"wrap",
+	"xmlns"
+]);
+const svg = freeze([
+	"accent-height",
+	"accumulate",
+	"additive",
+	"alignment-baseline",
+	"amplitude",
+	"ascent",
+	"attributename",
+	"attributetype",
+	"azimuth",
+	"basefrequency",
+	"baseline-shift",
+	"begin",
+	"bias",
+	"by",
+	"class",
+	"clip",
+	"clippathunits",
+	"clip-path",
+	"clip-rule",
+	"color",
+	"color-interpolation",
+	"color-interpolation-filters",
+	"color-profile",
+	"color-rendering",
+	"cx",
+	"cy",
+	"d",
+	"dx",
+	"dy",
+	"diffuseconstant",
+	"direction",
+	"display",
+	"divisor",
+	"dominant-baseline",
+	"dur",
+	"edgemode",
+	"elevation",
+	"end",
+	"exponent",
+	"fill",
+	"fill-opacity",
+	"fill-rule",
+	"filter",
+	"filterunits",
+	"flood-color",
+	"flood-opacity",
+	"font-family",
+	"font-size",
+	"font-size-adjust",
+	"font-stretch",
+	"font-style",
+	"font-variant",
+	"font-weight",
+	"fx",
+	"fy",
+	"g1",
+	"g2",
+	"glyph-name",
+	"glyphref",
+	"gradientunits",
+	"gradienttransform",
+	"height",
+	"href",
+	"id",
+	"image-rendering",
+	"in",
+	"in2",
+	"intercept",
+	"k",
+	"k1",
+	"k2",
+	"k3",
+	"k4",
+	"kerning",
+	"keypoints",
+	"keysplines",
+	"keytimes",
+	"lang",
+	"lengthadjust",
+	"letter-spacing",
+	"kernelmatrix",
+	"kernelunitlength",
+	"lighting-color",
+	"local",
+	"marker-end",
+	"marker-mid",
+	"marker-start",
+	"markerheight",
+	"markerunits",
+	"markerwidth",
+	"maskcontentunits",
+	"maskunits",
+	"max",
+	"mask",
+	"mask-type",
+	"media",
+	"method",
+	"mode",
+	"min",
+	"name",
+	"numoctaves",
+	"offset",
+	"operator",
+	"opacity",
+	"order",
+	"orient",
+	"orientation",
+	"origin",
+	"overflow",
+	"paint-order",
+	"path",
+	"pathlength",
+	"patterncontentunits",
+	"patterntransform",
+	"patternunits",
+	"pointer-events",
+	"points",
+	"preservealpha",
+	"preserveaspectratio",
+	"primitiveunits",
+	"r",
+	"rx",
+	"ry",
+	"radius",
+	"refx",
+	"refy",
+	"repeatcount",
+	"repeatdur",
+	"restart",
+	"result",
+	"rotate",
+	"scale",
+	"seed",
+	"shape-rendering",
+	"slope",
+	"specularconstant",
+	"specularexponent",
+	"spreadmethod",
+	"startoffset",
+	"stddeviation",
+	"stitchtiles",
+	"stop-color",
+	"stop-opacity",
+	"stroke-dasharray",
+	"stroke-dashoffset",
+	"stroke-linecap",
+	"stroke-linejoin",
+	"stroke-miterlimit",
+	"stroke-opacity",
+	"stroke",
+	"stroke-width",
+	"style",
+	"surfacescale",
+	"systemlanguage",
+	"tabindex",
+	"tablevalues",
+	"targetx",
+	"targety",
+	"transform",
+	"transform-origin",
+	"text-anchor",
+	"text-decoration",
+	"text-orientation",
+	"text-rendering",
+	"textlength",
+	"type",
+	"u1",
+	"u2",
+	"unicode",
+	"values",
+	"vector-effect",
+	"viewbox",
+	"visibility",
+	"version",
+	"vert-adv-y",
+	"vert-origin-x",
+	"vert-origin-y",
+	"width",
+	"word-spacing",
+	"wrap",
+	"writing-mode",
+	"xchannelselector",
+	"ychannelselector",
+	"x",
+	"x1",
+	"x2",
+	"xmlns",
+	"y",
+	"y1",
+	"y2",
+	"z",
+	"zoomandpan"
+]);
+const mathMl = freeze([
+	"accent",
+	"accentunder",
+	"align",
+	"bevelled",
+	"close",
+	"columnalign",
+	"columnlines",
+	"columnspacing",
+	"columnspan",
+	"denomalign",
+	"depth",
+	"dir",
+	"display",
+	"displaystyle",
+	"encoding",
+	"fence",
+	"frame",
+	"height",
+	"href",
+	"id",
+	"largeop",
+	"length",
+	"linethickness",
+	"lquote",
+	"lspace",
+	"mathbackground",
+	"mathcolor",
+	"mathsize",
+	"mathvariant",
+	"maxsize",
+	"minsize",
+	"movablelimits",
+	"notation",
+	"numalign",
+	"open",
+	"rowalign",
+	"rowlines",
+	"rowspacing",
+	"rowspan",
+	"rspace",
+	"rquote",
+	"scriptlevel",
+	"scriptminsize",
+	"scriptsizemultiplier",
+	"selection",
+	"separator",
+	"separators",
+	"stretchy",
+	"subscriptshift",
+	"supscriptshift",
+	"symmetric",
+	"voffset",
+	"width",
+	"xmlns"
+]);
+const xml = freeze([
+	"xlink:href",
+	"xml:id",
+	"xlink:title",
+	"xml:space",
+	"xmlns:xlink"
+]);
+const MUSTACHE_EXPR = seal(/{{[\w\W]*|^[\w\W]*}}/g);
+const ERB_EXPR = seal(/<%[\w\W]*|^[\w\W]*%>/g);
+const TMPLIT_EXPR = seal(/\${[\w\W]*/g);
+const TMPL_MARKER = seal(/{{|}}|\${|<%|%>/);
+const NON_WHITESPACE = seal(/[^\t\n\f\r ]/);
+const NUL = seal(/\u0000/g);
+const DATA_ATTR = seal(/^data-[\-\w.\u00B7-\uFFFF]+$/);
+const ARIA_ATTR = seal(/^aria-[\-\w]+$/);
+const IS_ALLOWED_URI = seal(/^(?:(?:(?:f|ht)tps?|mailto|tel|callto|sms|cid|xmpp|matrix):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i);
+const IS_SCRIPT_OR_DATA = seal(/^(?:\w+script|data):/i);
+const ATTR_WHITESPACE = seal(/[\u0000-\u0020\u00A0\u1680\u180E\u2000-\u2029\u205F\u3000]/g);
+const DOCTYPE_NAME = seal(/^html$/i);
+const CUSTOM_ELEMENT = seal(/^[a-z][.\w]*(-[.\w]+)+$/i);
+const ELEMENT_MARKUP_PROBE = seal(/<[/\w!]/g);
+const COMMENT_MARKUP_PROBE = seal(/<[/\w]/g);
+const COMMENT_UNSAFE = seal(/<[/\w]|^-?>|--!?>|<!-$/g);
+const FALLBACK_TAG_CLOSE = seal(/<\/no(script|embed|frames)/i);
+const SELF_CLOSING_TAG = seal(/\/>/i);
+const ATTR_VALUE_BREAKOUT = seal(/((--!?|])>)|<\/(style|script|title|xmp|textarea|noscript|iframe|noembed|noframes)/i);
+const LEADING_WHITESPACE = seal(/^[\r\n\t ]+/);
+const NODE_TYPE = {
+	element: 1,
+	text: 3,
+	processingInstruction: 7,
+	comment: 8,
+	document: 9,
+	documentFragment: 11
+};
+const LITERAL_TEXT_ELEMENTS = freeze(addToSet({}, [
+	"style",
+	"script",
+	"xmp",
+	"iframe",
+	"noembed",
+	"noframes",
+	"plaintext",
+	"noscript"
+]));
+const ESCAPABLE_TEXT_ELEMENTS = freeze(addToSet({}, ["textarea", "title"]));
+const VOID_ELEMENTS = freeze(addToSet({}, [
+	"area",
+	"base",
+	"basefont",
+	"bgsound",
+	"br",
+	"col",
+	"embed",
+	"frame",
+	"hr",
+	"img",
+	"input",
+	"keygen",
+	"link",
+	"meta",
+	"param",
+	"source",
+	"track",
+	"wbr"
+]));
+const getGlobal = function getGlobal() {
+	return typeof window === "undefined" ? null : window;
+};
+/**
+* Creates a no-op policy for internal use only.
+* Don't export this function outside this module!
+* @param trustedTypes The policy factory.
+* @param purifyHostElement The Script element used to load DOMPurify (to determine policy name suffix).
+* @return The policy created (or null, if Trusted Types
+* are not supported or creating the policy failed).
+*/
+const _createTrustedTypesPolicy = function _createTrustedTypesPolicy(trustedTypes, purifyHostElement) {
+	if (typeof trustedTypes !== "object" || typeof trustedTypes.createPolicy !== "function") return null;
+	let suffix = null;
+	const ATTR_NAME = "data-tt-policy-suffix";
+	if (purifyHostElement && purifyHostElement.hasAttribute(ATTR_NAME)) suffix = purifyHostElement.getAttribute(ATTR_NAME);
+	const policyName = "dompurify" + (suffix ? "#" + suffix : "");
+	try {
+		return trustedTypes.createPolicy(policyName, {
+			createHTML(html) {
+				return html;
+			},
+			createScriptURL(scriptUrl) {
+				return scriptUrl;
+			}
+		});
+	} catch (_) {
+		console.warn("TrustedTypes policy " + policyName + " could not be created.");
+		return null;
+	}
+};
+const _createHooksMap = function _createHooksMap() {
+	return {
+		afterSanitizeAttributes: [],
+		afterSanitizeElements: [],
+		afterSanitizeShadowDOM: [],
+		beforeSanitizeAttributes: [],
+		beforeSanitizeElements: [],
+		beforeSanitizeShadowDOM: [],
+		uponSanitizeAttribute: [],
+		uponSanitizeElement: [],
+		uponSanitizeShadowNode: []
+	};
+};
+/**
+* Resolve a set-valued configuration option.
+*
+* @param cfg the cloned, prototype-free configuration object
+* @param key the configuration property to read
+* @param fallback the set to use when the option is absent or not an array
+* @param options case transform, and an optional base set to extend a copy of
+* @returns a fresh set built from cfg[key], or the fallback
+*/
+const _resolveSetOption = function _resolveSetOption(cfg, key, fallback, options) {
+	return objectHasOwnProperty(cfg, key) && arrayIsArray(cfg[key]) ? addToSet(options.base ? cloneSet(options.base) : {}, cfg[key], options.transform) : fallback;
+};
+/**
+* Resolve an object-valued configuration option.
+*
+* @param cfg the cloned, prototype-free configuration object
+* @param key the configuration property to read
+* @param fallback the read-only value to use when the option is absent
+* @returns a prototype-free clone of cfg[key], or the fallback
+*/
+const _resolveObjectOption = function _resolveObjectOption(cfg, key, fallback) {
+	const value = objectHasOwnProperty(cfg, key) ? cfg[key] : void 0;
+	return value && typeof value === "object" ? clone(value) : fallback;
+};
+function createDOMPurify() {
+	let window = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : getGlobal();
+	const DOMPurify = (root) => createDOMPurify(root);
+	DOMPurify.version = "3.5.1";
+	DOMPurify.removed = [];
+	if (!window || !window.document || window.document.nodeType !== NODE_TYPE.document || !window.Element) {
+		DOMPurify.isSupported = false;
+		return DOMPurify;
+	}
+	let document = window.document;
+	const originalDocument = document;
+	const currentScript = originalDocument.currentScript;
+	const HTMLTemplateElement = window.HTMLTemplateElement, Node = window.Node, Element = window.Element, NodeFilter = window.NodeFilter, DOMParser = window.DOMParser, MutationObserver = window.MutationObserver, trustedTypes = window.trustedTypes;
+	const ElementPrototype = Element.prototype;
+	const remove = lookupGetter(ElementPrototype, "remove");
+	const removeChild = lookupGetter(ElementPrototype, "removeChild");
+	const removeAttributeNode = lookupGetter(ElementPrototype, "removeAttributeNode");
+	const getNextSibling = lookupGetter(ElementPrototype, "nextSibling");
+	const getChildNodes = lookupGetter(ElementPrototype, "childNodes");
+	const getParentNode = lookupGetter(ElementPrototype, "parentNode");
+	const getShadowRoot = lookupGetter(ElementPrototype, "shadowRoot");
+	const getAttributes = lookupGetter(ElementPrototype, "attributes");
+	const getNodeType = Node && Node.prototype ? lookupGetter(Node.prototype, "nodeType") : null;
+	const getNodeName = Node && Node.prototype ? lookupGetter(Node.prototype, "nodeName") : null;
+	const getOwnerDocument = Node && Node.prototype ? lookupGetter(Node.prototype, "ownerDocument") : null;
+	const _readNodeType = function _readNodeType(node) {
+		return getNodeType ? getNodeType(node) : node.nodeType;
+	};
+	const _readNodeName = function _readNodeName(node) {
+		return getNodeName ? getNodeName(node) : node.nodeName;
+	};
+	const getNamespaceURI = lookupAccessor(ElementPrototype, "namespaceURI");
+	const _readNamespaceURI = function _readNamespaceURI(element) {
+		return getNamespaceURI ? getNamespaceURI(element) : element.namespaceURI;
+	};
+	const _readAttributes = function _readAttributes(node) {
+		return _readNodeType(node) === NODE_TYPE.element ? getAttributes(node) : null;
+	};
+	if (typeof HTMLTemplateElement === "function") {
+		const template = document.createElement("template");
+		if (template.content && template.content.ownerDocument) document = template.content.ownerDocument;
+	}
+	let trustedTypesPolicy;
+	let emptyHTML = "";
+	let defaultTrustedTypesPolicy;
+	let defaultTrustedTypesPolicyResolved = false;
+	let IN_TRUSTED_TYPES_POLICY = 0;
+	const _assertNotInTrustedTypesPolicy = function _assertNotInTrustedTypesPolicy() {
+		if (IN_TRUSTED_TYPES_POLICY > 0) throw typeErrorCreate("A configured TRUSTED_TYPES_POLICY callback (createHTML or createScriptURL) must not call DOMPurify.sanitize, as that causes infinite recursion. Do not pass a policy whose callbacks wrap DOMPurify as TRUSTED_TYPES_POLICY; see the \"DOMPurify and Trusted Types\" section of the README.");
+	};
+	const _createTrustedHTML = function _createTrustedHTML(html) {
+		_assertNotInTrustedTypesPolicy();
+		IN_TRUSTED_TYPES_POLICY++;
+		try {
+			return trustedTypesPolicy.createHTML(html);
+		} finally {
+			IN_TRUSTED_TYPES_POLICY--;
+		}
+	};
+	const _signOutput = function _signOutput(html) {
+		return trustedTypesPolicy && RETURN_TRUSTED_TYPE ? _createTrustedHTML(html) : html;
+	};
+	const _createTrustedScriptURL = function _createTrustedScriptURL(scriptUrl) {
+		_assertNotInTrustedTypesPolicy();
+		IN_TRUSTED_TYPES_POLICY++;
+		try {
+			return trustedTypesPolicy.createScriptURL(scriptUrl);
+		} finally {
+			IN_TRUSTED_TYPES_POLICY--;
+		}
+	};
+	const _getDefaultTrustedTypesPolicy = function _getDefaultTrustedTypesPolicy() {
+		if (!defaultTrustedTypesPolicyResolved) {
+			defaultTrustedTypesPolicy = _createTrustedTypesPolicy(trustedTypes, currentScript);
+			defaultTrustedTypesPolicyResolved = true;
+		}
+		return defaultTrustedTypesPolicy;
+	};
+	const _document = document, implementation = _document.implementation, createNodeIterator = _document.createNodeIterator, createDocumentFragment = _document.createDocumentFragment, getElementsByTagName = _document.getElementsByTagName;
+	const importNode = originalDocument.importNode;
+	let hooks = _createHooksMap();
+	/**
+	* Expose whether this browser supports running the full DOMPurify.
+	*/
+	DOMPurify.isSupported = typeof entries === "function" && typeof getParentNode === "function" && implementation && implementation.createHTMLDocument !== void 0;
+	const MUSTACHE_EXPR$1 = MUSTACHE_EXPR, ERB_EXPR$1 = ERB_EXPR, TMPLIT_EXPR$1 = TMPLIT_EXPR, DATA_ATTR$1 = DATA_ATTR, ARIA_ATTR$1 = ARIA_ATTR, IS_SCRIPT_OR_DATA$1 = IS_SCRIPT_OR_DATA, ATTR_WHITESPACE$1 = ATTR_WHITESPACE, CUSTOM_ELEMENT$1 = CUSTOM_ELEMENT;
+	let IS_ALLOWED_URI$1 = IS_ALLOWED_URI;
+	/**
+	* We consider the elements and attributes below to be safe. Ideally
+	* don't add any new ones but feel free to remove unwanted ones.
+	*/
+	let ALLOWED_TAGS = null;
+	const DEFAULT_ALLOWED_TAGS = addToSet({}, [
+		...html$1,
+		...svg$1,
+		...svgFilters,
+		...mathMl$1,
+		...text
+	]);
+	let ALLOWED_ATTR = null;
+	const DEFAULT_ALLOWED_ATTR = addToSet({}, [
+		...html,
+		...svg,
+		...mathMl,
+		...xml
+	]);
+	let CUSTOM_ELEMENT_HANDLING = null;
+	let FORBID_TAGS = null;
+	let FORBID_ATTR = null;
+	const EXTRA_ELEMENT_HANDLING = Object.seal(create(null, {
+		tagCheck: {
+			writable: true,
+			configurable: false,
+			enumerable: true,
+			value: null
+		},
+		attributeCheck: {
+			writable: true,
+			configurable: false,
+			enumerable: true,
+			value: null
+		}
+	}));
+	let ALLOW_ARIA_ATTR = true;
+	let ALLOW_DATA_ATTR = true;
+	let ALLOW_UNKNOWN_PROTOCOLS = false;
+	let ALLOW_SELF_CLOSE_IN_ATTR = true;
+	let SAFE_FOR_TEMPLATES = false;
+	let SAFE_FOR_XML = true;
+	let WHOLE_DOCUMENT = false;
+	let SET_CONFIG = false;
+	let SET_CONFIG_ALLOWED_TAGS = null;
+	let SET_CONFIG_ALLOWED_ATTR = null;
+	let FORCE_BODY = false;
+	let RETURN_DOM = false;
+	let RETURN_DOM_FRAGMENT = false;
+	let RETURN_TRUSTED_TYPE = false;
+	let SANITIZE_DOM = true;
+	let SANITIZE_NAMED_PROPS = false;
+	const SANITIZE_NAMED_PROPS_PREFIX = "user-content-";
+	let KEEP_CONTENT = true;
+	let IN_PLACE = false;
+	let IN_PLACE_VISITED = null;
+	let IN_PLACE_RETURNS = null;
+	let USE_PROFILES = false;
+	let FORBID_CONTENTS = null;
+	const DEFAULT_FORBID_CONTENTS = addToSet({}, [
+		"annotation-xml",
+		"audio",
+		"colgroup",
+		"desc",
+		"foreignobject",
+		"head",
+		"iframe",
+		"math",
+		"mi",
+		"mn",
+		"mo",
+		"ms",
+		"mtext",
+		"noembed",
+		"noframes",
+		"noscript",
+		"plaintext",
+		"script",
+		"selectedcontent",
+		"style",
+		"svg",
+		"template",
+		"thead",
+		"title",
+		"video",
+		"xmp"
+	]);
+	let DATA_URI_TAGS = null;
+	const DEFAULT_DATA_URI_TAGS = addToSet({}, [
+		"audio",
+		"video",
+		"img",
+		"source",
+		"image",
+		"track"
+	]);
+	let URI_SAFE_ATTRIBUTES = null;
+	const DEFAULT_URI_SAFE_ATTRIBUTES = addToSet({}, [
+		"alt",
+		"class",
+		"for",
+		"id",
+		"label",
+		"name",
+		"pattern",
+		"placeholder",
+		"role",
+		"summary",
+		"title",
+		"value",
+		"style",
+		"xmlns"
+	]);
+	const MATHML_NAMESPACE = "http://www.w3.org/1998/Math/MathML";
+	const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+	const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
+	let NAMESPACE = HTML_NAMESPACE;
+	let IS_EMPTY_INPUT = false;
+	let ALLOWED_NAMESPACES = null;
+	const DEFAULT_ALLOWED_NAMESPACES = addToSet({}, [
+		MATHML_NAMESPACE,
+		SVG_NAMESPACE,
+		HTML_NAMESPACE
+	], stringToString);
+	const DEFAULT_MATHML_TEXT_INTEGRATION_POINTS = freeze(addToSet({}, [
+		"mi",
+		"mo",
+		"mn",
+		"ms",
+		"mtext"
+	]));
+	let MATHML_TEXT_INTEGRATION_POINTS = null;
+	const DEFAULT_HTML_INTEGRATION_POINTS = freeze(addToSet({}, ["annotation-xml"]));
+	let HTML_INTEGRATION_POINTS = null;
+	const DEFAULT_CUSTOM_ELEMENT_HANDLING = freeze(create(null));
+	const COMMON_SVG_AND_HTML_ELEMENTS = addToSet({}, [
+		"title",
+		"style",
+		"font",
+		"a",
+		"script"
+	]);
+	let PARSER_MEDIA_TYPE = null;
+	const SUPPORTED_PARSER_MEDIA_TYPES = ["application/xhtml+xml", "text/html"];
+	const DEFAULT_PARSER_MEDIA_TYPE = "text/html";
+	let transformCaseFunc = null;
+	let CONFIG = null;
+	let ACTIVE_CONFIG = null;
+	const formElement = document.createElement("form");
+	const isRegexOrFunction = function isRegexOrFunction(testValue) {
+		return testValue instanceof RegExp || testValue instanceof Function;
+	};
+	/**
+	* _parseConfig
+	*
+	* @param cfg optional config literal
+	*/
+	const _parseConfig = function _parseConfig() {
+		let cfg = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : {};
+		if (!cfg || typeof cfg !== "object") cfg = {};
+		cfg = clone(cfg);
+		PARSER_MEDIA_TYPE = SUPPORTED_PARSER_MEDIA_TYPES.indexOf(cfg.PARSER_MEDIA_TYPE) === -1 ? DEFAULT_PARSER_MEDIA_TYPE : cfg.PARSER_MEDIA_TYPE;
+		transformCaseFunc = PARSER_MEDIA_TYPE === "application/xhtml+xml" ? stringToString : stringToLowerCase;
+		ALLOWED_TAGS = _resolveSetOption(cfg, "ALLOWED_TAGS", DEFAULT_ALLOWED_TAGS, { transform: transformCaseFunc });
+		ALLOWED_ATTR = _resolveSetOption(cfg, "ALLOWED_ATTR", DEFAULT_ALLOWED_ATTR, { transform: transformCaseFunc });
+		ALLOWED_NAMESPACES = _resolveSetOption(cfg, "ALLOWED_NAMESPACES", DEFAULT_ALLOWED_NAMESPACES, { transform: stringToString });
+		URI_SAFE_ATTRIBUTES = _resolveSetOption(cfg, "ADD_URI_SAFE_ATTR", DEFAULT_URI_SAFE_ATTRIBUTES, {
+			transform: transformCaseFunc,
+			base: DEFAULT_URI_SAFE_ATTRIBUTES
+		});
+		DATA_URI_TAGS = _resolveSetOption(cfg, "ADD_DATA_URI_TAGS", DEFAULT_DATA_URI_TAGS, {
+			transform: transformCaseFunc,
+			base: DEFAULT_DATA_URI_TAGS
+		});
+		FORBID_CONTENTS = _resolveSetOption(cfg, "FORBID_CONTENTS", DEFAULT_FORBID_CONTENTS, { transform: transformCaseFunc });
+		FORBID_TAGS = _resolveSetOption(cfg, "FORBID_TAGS", create(null), { transform: transformCaseFunc });
+		FORBID_ATTR = _resolveSetOption(cfg, "FORBID_ATTR", create(null), { transform: transformCaseFunc });
+		USE_PROFILES = objectHasOwnProperty(cfg, "USE_PROFILES") ? cfg.USE_PROFILES && typeof cfg.USE_PROFILES === "object" ? clone(cfg.USE_PROFILES) : cfg.USE_PROFILES : false;
+		ALLOW_ARIA_ATTR = cfg.ALLOW_ARIA_ATTR !== false;
+		ALLOW_DATA_ATTR = cfg.ALLOW_DATA_ATTR !== false;
+		ALLOW_UNKNOWN_PROTOCOLS = cfg.ALLOW_UNKNOWN_PROTOCOLS || false;
+		ALLOW_SELF_CLOSE_IN_ATTR = cfg.ALLOW_SELF_CLOSE_IN_ATTR !== false;
+		SAFE_FOR_TEMPLATES = cfg.SAFE_FOR_TEMPLATES || false;
+		SAFE_FOR_XML = cfg.SAFE_FOR_XML !== false;
+		WHOLE_DOCUMENT = cfg.WHOLE_DOCUMENT || false;
+		RETURN_DOM = cfg.RETURN_DOM || false;
+		RETURN_DOM_FRAGMENT = cfg.RETURN_DOM_FRAGMENT || false;
+		RETURN_TRUSTED_TYPE = cfg.RETURN_TRUSTED_TYPE || false;
+		FORCE_BODY = cfg.FORCE_BODY || false;
+		SANITIZE_DOM = cfg.SANITIZE_DOM !== false;
+		SANITIZE_NAMED_PROPS = cfg.SANITIZE_NAMED_PROPS || false;
+		KEEP_CONTENT = cfg.KEEP_CONTENT !== false;
+		IN_PLACE = cfg.IN_PLACE || false;
+		IS_ALLOWED_URI$1 = isRegex(cfg.ALLOWED_URI_REGEXP) ? cfg.ALLOWED_URI_REGEXP : IS_ALLOWED_URI;
+		NAMESPACE = typeof cfg.NAMESPACE === "string" ? cfg.NAMESPACE : HTML_NAMESPACE;
+		MATHML_TEXT_INTEGRATION_POINTS = _resolveObjectOption(cfg, "MATHML_TEXT_INTEGRATION_POINTS", DEFAULT_MATHML_TEXT_INTEGRATION_POINTS);
+		HTML_INTEGRATION_POINTS = _resolveObjectOption(cfg, "HTML_INTEGRATION_POINTS", DEFAULT_HTML_INTEGRATION_POINTS);
+		const customElementHandling = _resolveObjectOption(cfg, "CUSTOM_ELEMENT_HANDLING", DEFAULT_CUSTOM_ELEMENT_HANDLING);
+		CUSTOM_ELEMENT_HANDLING = create(null);
+		if (objectHasOwnProperty(customElementHandling, "tagNameCheck") && isRegexOrFunction(customElementHandling.tagNameCheck)) CUSTOM_ELEMENT_HANDLING.tagNameCheck = customElementHandling.tagNameCheck;
+		if (objectHasOwnProperty(customElementHandling, "attributeNameCheck") && isRegexOrFunction(customElementHandling.attributeNameCheck)) CUSTOM_ELEMENT_HANDLING.attributeNameCheck = customElementHandling.attributeNameCheck;
+		if (objectHasOwnProperty(customElementHandling, "allowCustomizedBuiltInElements") && typeof customElementHandling.allowCustomizedBuiltInElements === "boolean") CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements = customElementHandling.allowCustomizedBuiltInElements;
+		seal(CUSTOM_ELEMENT_HANDLING);
+		if (SAFE_FOR_TEMPLATES) ALLOW_DATA_ATTR = false;
+		if (RETURN_DOM_FRAGMENT) RETURN_DOM = true;
+		if (USE_PROFILES) {
+			if ((objectHasOwnProperty(cfg, "ALLOWED_TAGS") || objectHasOwnProperty(cfg, "ALLOWED_ATTR")) && typeof console !== "undefined" && typeof console.warn === "function") console.warn("DOMPurify: USE_PROFILES overrides ALLOWED_TAGS and ALLOWED_ATTR. Do not use these options together.");
+			ALLOWED_TAGS = addToSet({}, text);
+			ALLOWED_ATTR = create(null);
+			if (USE_PROFILES.html === true) {
+				addToSet(ALLOWED_TAGS, html$1);
+				addToSet(ALLOWED_ATTR, html);
+			}
+			if (USE_PROFILES.svg === true) {
+				addToSet(ALLOWED_TAGS, svg$1);
+				addToSet(ALLOWED_ATTR, svg);
+				addToSet(ALLOWED_ATTR, xml);
+			}
+			if (USE_PROFILES.svgFilters === true) {
+				addToSet(ALLOWED_TAGS, svgFilters);
+				addToSet(ALLOWED_ATTR, svg);
+				addToSet(ALLOWED_ATTR, xml);
+			}
+			if (USE_PROFILES.mathMl === true) {
+				addToSet(ALLOWED_TAGS, mathMl$1);
+				addToSet(ALLOWED_ATTR, mathMl);
+				addToSet(ALLOWED_ATTR, xml);
+			}
+		}
+		EXTRA_ELEMENT_HANDLING.tagCheck = null;
+		EXTRA_ELEMENT_HANDLING.attributeCheck = null;
+		if (objectHasOwnProperty(cfg, "ADD_TAGS")) {
+			if (typeof cfg.ADD_TAGS === "function") EXTRA_ELEMENT_HANDLING.tagCheck = cfg.ADD_TAGS;
+			else if (arrayIsArray(cfg.ADD_TAGS)) {
+				if (ALLOWED_TAGS === DEFAULT_ALLOWED_TAGS) ALLOWED_TAGS = cloneSet(ALLOWED_TAGS);
+				addToSet(ALLOWED_TAGS, cfg.ADD_TAGS, transformCaseFunc);
+			}
+		}
+		if (objectHasOwnProperty(cfg, "ADD_ATTR")) {
+			if (typeof cfg.ADD_ATTR === "function") EXTRA_ELEMENT_HANDLING.attributeCheck = cfg.ADD_ATTR;
+			else if (arrayIsArray(cfg.ADD_ATTR)) {
+				if (ALLOWED_ATTR === DEFAULT_ALLOWED_ATTR) ALLOWED_ATTR = cloneSet(ALLOWED_ATTR);
+				addToSet(ALLOWED_ATTR, cfg.ADD_ATTR, transformCaseFunc);
+			}
+		}
+		if (objectHasOwnProperty(cfg, "ADD_FORBID_CONTENTS") && arrayIsArray(cfg.ADD_FORBID_CONTENTS)) {
+			if (FORBID_CONTENTS === DEFAULT_FORBID_CONTENTS) FORBID_CONTENTS = cloneSet(FORBID_CONTENTS);
+			addToSet(FORBID_CONTENTS, cfg.ADD_FORBID_CONTENTS, transformCaseFunc);
+		}
+		if (KEEP_CONTENT) ALLOWED_TAGS["#text"] = true;
+		if (WHOLE_DOCUMENT) addToSet(ALLOWED_TAGS, [
+			"html",
+			"head",
+			"body"
+		]);
+		if (ALLOWED_TAGS.table) {
+			ALLOWED_TAGS.tbody = true;
+			delete FORBID_TAGS.tbody;
+		}
+		if (cfg.TRUSTED_TYPES_POLICY) {
+			if (typeof cfg.TRUSTED_TYPES_POLICY.createHTML !== "function") throw typeErrorCreate("TRUSTED_TYPES_POLICY configuration option must provide a \"createHTML\" hook.");
+			if (typeof cfg.TRUSTED_TYPES_POLICY.createScriptURL !== "function") throw typeErrorCreate("TRUSTED_TYPES_POLICY configuration option must provide a \"createScriptURL\" hook.");
+			const previousTrustedTypesPolicy = trustedTypesPolicy;
+			trustedTypesPolicy = cfg.TRUSTED_TYPES_POLICY;
+			try {
+				emptyHTML = _createTrustedHTML("");
+			} catch (error) {
+				trustedTypesPolicy = previousTrustedTypesPolicy;
+				throw error;
+			}
+		} else if (cfg.TRUSTED_TYPES_POLICY === null) {
+			trustedTypesPolicy = void 0;
+			emptyHTML = "";
+		} else {
+			if (trustedTypesPolicy === void 0) trustedTypesPolicy = _getDefaultTrustedTypesPolicy();
+			if (trustedTypesPolicy && typeof emptyHTML === "string") emptyHTML = _createTrustedHTML("");
+		}
+		CONFIG = freeze(cfg);
+	};
+	const ALL_SVG_TAGS = addToSet({}, [
+		...svg$1,
+		...svgFilters,
+		...svgDisallowed
+	]);
+	const ALL_MATHML_TAGS = addToSet({}, [...mathMl$1, ...mathMlDisallowed]);
+	/**
+	* Namespace rules for an element in the SVG namespace.
+	*
+	* @param tagName the element's lowercase tag name
+	* @param parentNamespace the (possibly simulated) parent's namespace
+	* @param parentTagName the parent's lowercase tag name
+	* @returns true if a spec-compliant parser could produce this element
+	*/
+	const _checkSvgNamespace = function _checkSvgNamespace(tagName, parentNamespace, parentTagName) {
+		if (parentNamespace === HTML_NAMESPACE) return tagName === "svg";
+		if (parentNamespace === MATHML_NAMESPACE) return tagName === "svg" && (parentTagName === "annotation-xml" || MATHML_TEXT_INTEGRATION_POINTS[parentTagName]);
+		return Boolean(ALL_SVG_TAGS[tagName]);
+	};
+	/**
+	* Namespace rules for an element in the MathML namespace.
+	*
+	* @param tagName the element's lowercase tag name
+	* @param parentNamespace the (possibly simulated) parent's namespace
+	* @param parentTagName the parent's lowercase tag name
+	* @returns true if a spec-compliant parser could produce this element
+	*/
+	const _checkMathMlNamespace = function _checkMathMlNamespace(tagName, parentNamespace, parentTagName) {
+		if (parentNamespace === HTML_NAMESPACE) return tagName === "math";
+		if (parentNamespace === SVG_NAMESPACE) return tagName === "math" && HTML_INTEGRATION_POINTS[parentTagName];
+		return Boolean(ALL_MATHML_TAGS[tagName]);
+	};
+	/**
+	* Namespace rules for an element in the HTML namespace.
+	*
+	* @param tagName the element's lowercase tag name
+	* @param parentNamespace the (possibly simulated) parent's namespace
+	* @param parentTagName the parent's lowercase tag name
+	* @returns true if a spec-compliant parser could produce this element
+	*/
+	const _checkHtmlNamespace = function _checkHtmlNamespace(tagName, parentNamespace, parentTagName) {
+		if (parentNamespace === SVG_NAMESPACE && !HTML_INTEGRATION_POINTS[parentTagName]) return false;
+		if (parentNamespace === MATHML_NAMESPACE && !MATHML_TEXT_INTEGRATION_POINTS[parentTagName]) return false;
+		return !ALL_MATHML_TAGS[tagName] && (COMMON_SVG_AND_HTML_ELEMENTS[tagName] || !ALL_SVG_TAGS[tagName]);
+	};
+	/**
+	* @param element a DOM element whose namespace is being checked
+	* @returns Return false if the element has a
+	*  namespace that a spec-compliant parser would never
+	*  return. Return true otherwise.
+	*/
+	const _checkValidNamespace = function _checkValidNamespace(element) {
+		const elementNamespace = _readNamespaceURI(element);
+		const tagName = stringToLowerCase(_readNodeName(element));
+		const parentNode = getParentNode(element);
+		let parentNamespace = NAMESPACE;
+		let parentTagName = "template";
+		if (parentNode && _readNodeType(parentNode) === NODE_TYPE.element) {
+			parentNamespace = _readNamespaceURI(parentNode);
+			parentTagName = stringToLowerCase(_readNodeName(parentNode));
+		}
+		if (!ALLOWED_NAMESPACES[elementNamespace]) return false;
+		if (elementNamespace === SVG_NAMESPACE) return _checkSvgNamespace(tagName, parentNamespace, parentTagName);
+		if (elementNamespace === MATHML_NAMESPACE) return _checkMathMlNamespace(tagName, parentNamespace, parentTagName);
+		if (elementNamespace === HTML_NAMESPACE) return _checkHtmlNamespace(tagName, parentNamespace, parentTagName);
+		return PARSER_MEDIA_TYPE === "application/xhtml+xml";
+	};
+	/**
+	* _forceRemove
+	*
+	* @param node a DOM node
+	*/
+	const _forceRemove = function _forceRemove(node) {
+		arrayPush(DOMPurify.removed, { element: node });
+		_unmarkVisited(node);
+		try {
+			getParentNode(node).removeChild(node);
+		} catch (_) {
+			remove(node);
+			if (!getParentNode(node)) throw typeErrorCreate("a node selected for removal could not be detached from its tree and cannot be safely returned; refusing to sanitize in place");
+		}
+	};
+	/**
+	* Removes an Attr node as that exact node, without book-keeping. Name-based
+	* removal lowercases the name in HTML documents and would miss a
+	* case-preserved one such as `ONERROR`, so it is only the fallback for
+	* clobbered or detached nodes.
+	*
+	* @param element the element to strip the attribute from
+	* @param attribute the Attr node to remove
+	* @param name the attribute's name, for the fallback path
+	*/
+	const _stripAttributeNode = function _stripAttributeNode(element, attribute, name) {
+		try {
+			removeAttributeNode(element, attribute);
+		} catch (_) {
+			try {
+				element.removeAttribute(name);
+			} catch (_) {}
+		}
+	};
+	/**
+	* Fail-closed teardown of an in-place root: strip every disallowed attribute
+	* in the subtree first, so nothing armed is left behind, then remove all
+	* children and the root's own attributes.
+	*
+	* @param root the in-place root to empty
+	*/
+	const _neutralizeRoot = function _neutralizeRoot(root) {
+		_neutralizeSubtree(root);
+		const childNodes = getChildNodes(root);
+		if (childNodes) arrayForEach(arraySlice(childNodes), (child) => {
+			try {
+				removeChild(root, child);
+			} catch (_) {}
+		});
+		if (_readNodeType(root) === NODE_TYPE.element) _stripAttributes(root, false);
+	};
+	/**
+	* Removes an attribute, preferably as its exact Attr node: name-based
+	* removal lowercases the name in HTML documents and misses case-preserved
+	* names, e.g. from imported XHTML.
+	*
+	* @param name an Attribute name
+	* @param element a DOM node
+	* @param attr the exact Attr node to remove, when the caller has it
+	*/
+	const _removeAttribute = function _removeAttribute(name, element, attr) {
+		if (!attr) try {
+			attr = element.getAttributeNode(name);
+		} catch (_) {
+			attr = null;
+		}
+		arrayPush(DOMPurify.removed, {
+			attribute: attr || null,
+			from: element
+		});
+		if (attr) _stripAttributeNode(element, attr, name);
+		else try {
+			element.removeAttribute(name);
+		} catch (_) {}
+		if (name === "is") {
+			if (RETURN_DOM || RETURN_DOM_FRAGMENT) try {
+				_forceRemove(element);
+			} catch (_) {}
+			else try {
+				element.setAttribute(name, "");
+			} catch (_) {}
+		}
+	};
+	/**
+	* Removes an element's attributes without book-keeping. Used to neutralize
+	* nodes discarded from an in-place tree.
+	*
+	* @param element the element to strip
+	* @param keepAllowed whether attributes on the allowlist stay
+	*/
+	const _stripAttributes = function _stripAttributes(element, keepAllowed) {
+		const attributes = getAttributes(element);
+		if (!attributes) return;
+		for (let i = attributes.length - 1; i >= 0; --i) {
+			const attribute = attributes[i];
+			const name = attribute && attribute.name;
+			if (typeof name === "string" && !(keepAllowed && ALLOWED_ATTR[transformCaseFunc(name)])) _stripAttributeNode(element, attribute, name);
+		}
+	};
+	/**
+	* Iterative depth-first walk, so deep trees cannot overflow the call stack,
+	* reading through the cached getters, so clobbering cannot hide children.
+	* When `visit` returns false, the node's children are skipped. With
+	* `intoShadow`, open shadow roots are walked after their host's children.
+	*
+	* @param root where to start
+	* @param visit called for every node
+	* @param intoShadow whether to enter open shadow roots
+	*/
+	const _walkTree = function _walkTree(root, visit) {
+		let intoShadow = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false;
+		const stack = [root];
+		while (stack.length > 0) {
+			const node = stack.pop();
+			if (visit(node) === false) continue;
+			if (intoShadow && _readNodeType(node) === NODE_TYPE.element) {
+				const shadowRoot = getShadowRoot(node);
+				if (_isDocumentFragment(shadowRoot)) stack.push(shadowRoot);
+			}
+			const childNodes = getChildNodes(node);
+			if (childNodes) for (let i = childNodes.length - 1; i >= 0; --i) stack.push(childNodes[i]);
+		}
+	};
+	/**
+	* Strips disallowed attributes from every element of a discarded subtree,
+	* so a handler that is already queued (a loading image) cannot fire.
+	*
+	* @param root the root of a removed subtree
+	*/
+	const _neutralizeSubtree = function _neutralizeSubtree(root) {
+		_walkTree(root, (node) => {
+			if (_readNodeType(node) === NODE_TYPE.element) _stripAttributes(node, true);
+		});
+	};
+	/**
+	* All nodes under `root`, root first, including open shadow roots. Template
+	* content is not entered, it is inert.
+	*
+	* @param root the in-place root
+	* @return the nodes
+	*/
+	const _collectLiveNodes = function _collectLiveNodes(root) {
+		const nodes = [];
+		_walkTree(root, (node) => {
+			nodes.push(node);
+		}, true);
+		return nodes;
+	};
+	/**
+	* Watches every <selectedcontent> under the in-place root. The engine
+	* re-mirrors the selected <option> into it whenever the walk changes the
+	* selection, and drops the previous copy armed and otherwise out of reach.
+	*
+	* @param before the root's nodes, collected before the walk
+	* @return the observer, or null if there is nothing to watch
+	*/
+	const _observeMirrorTargets = function _observeMirrorTargets(before) {
+		let observer = null;
+		if (!MutationObserver) return observer;
+		arrayForEach(before, (node) => {
+			if (_readNodeType(node) === NODE_TYPE.element && transformCaseFunc(_readNodeName(node)) === "selectedcontent") {
+				observer = observer || new MutationObserver(() => void 0);
+				observer.observe(node, { childList: true });
+			}
+		});
+		return observer;
+	};
+	/**
+	* Neutralizes every mirror copy that entered or left a watched
+	* <selectedcontent>, wherever it is now.
+	*
+	* @param observer the observer from _observeMirrorTargets
+	*/
+	const _neutralizeMirrorCopies = function _neutralizeMirrorCopies(observer) {
+		arrayForEach(observer.takeRecords(), (record) => {
+			arrayForEach(record.addedNodes, _neutralizeSubtree);
+			arrayForEach(record.removedNodes, _neutralizeSubtree);
+		});
+		observer.disconnect();
+	};
+	/**
+	* Strips disallowed attributes from every element that was under the
+	* in-place root when the call started and no longer is, whatever removed
+	* or moved it.
+	*
+	* @param root the in-place root
+	* @param before the root's nodes, collected before the walk
+	*/
+	const _neutralizeEscapedElements = function _neutralizeEscapedElements(root, before) {
+		const reachable = setCreate();
+		arrayForEach(_collectLiveNodes(root), (node) => {
+			if (_readNodeType(node) === NODE_TYPE.element) setAdd(reachable, node);
+		});
+		arrayForEach(before, (node) => {
+			if (_readNodeType(node) === NODE_TYPE.element && !setHas(reachable, node)) _stripAttributes(node, true);
+		});
+	};
+	/**
+	* Neutralizes everything that left the in-place tree during the call: what
+	* DOMPurify removed, and what hooks or custom elements removed or moved out.
+	*
+	* @param root the in-place root
+	* @param before the root's nodes, collected before the walk
+	* @return true if the root itself was removed
+	*/
+	const _neutralizeDiscarded = function _neutralizeDiscarded(root, before) {
+		let rootRemoved = false;
+		arrayForEach(DOMPurify.removed, (entry) => {
+			if (entry.element) {
+				rootRemoved = rootRemoved || entry.element === root;
+				_neutralizeSubtree(entry.element);
+			}
+		});
+		_neutralizeEscapedElements(root, before);
+		return rootRemoved;
+	};
+	/**
+	* Fail-closed teardown of an in-place tree that cannot be returned: empties
+	* the root and neutralizes everything that was under it, open shadow roots
+	* included.
+	*
+	* @param root the in-place root
+	* @param before the root's nodes, collected before the walk
+	*/
+	const _failClosed = function _failClosed(root, before) {
+		_neutralizeRoot(root);
+		_neutralizeDiscarded(root, before);
+	};
+	const MAX_UNVISITED_ROUNDS = 8;
+	/**
+	* The walk only moves forward, so a node moved to a position it already
+	* passed is never visited. Give every original node that is still in the
+	* tree but unvisited the normal treatment, hooks included. Nodes created
+	* during the call are left alone. Fails closed if the tree keeps changing.
+	*
+	* @param root the in-place root
+	* @param before the root's nodes, collected before the walk
+	*/
+	const _sanitizeUnvisitedNodes = function _sanitizeUnvisitedNodes(root, before) {
+		const visited = IN_PLACE_VISITED;
+		let original = null;
+		const getOriginal = () => {
+			if (!original) {
+				original = setCreate();
+				arrayForEach(before, (beforeNode) => {
+					setAdd(original, beforeNode);
+				});
+			}
+			return original;
+		};
+		for (let round = 0;; round++) {
+			const live = _collectLiveNodes(root);
+			const containers = [root];
+			let pending = false;
+			arrayForEach(live, (node) => {
+				if (_readNodeType(node) === NODE_TYPE.documentFragment) arrayPush(containers, node);
+				else if (!pending && !setHas(visited, node)) pending = setHas(getOriginal(), node);
+			});
+			if (!pending) return;
+			if (round >= MAX_UNVISITED_ROUNDS) throw typeErrorCreate("the tree kept changing during in-place sanitization; refusing to return it");
+			arrayForEach(containers, (container, index) => {
+				_sanitizeUnvisitedIn(container, index > 0, root, getOriginal());
+			});
+		}
+	};
+	/**
+	* One _sanitizeUnvisitedNodes pass over the root or an open shadow root.
+	*
+	* @param container the root or an open shadow root
+	* @param inShadow whether container is a shadow root
+	* @param root the in-place root
+	* @param original the root's nodes collected before the walk, as a set
+	*/
+	const _sanitizeUnvisitedIn = function _sanitizeUnvisitedIn(container, inShadow, root, original) {
+		const iterator = _createNodeIterator(container);
+		let node;
+		while (node = iterator.nextNode()) {
+			if (!setHas(original, node) || setHas(IN_PLACE_VISITED, node)) continue;
+			if (inShadow) _executeHooks(hooks.uponSanitizeShadowNode, node, null);
+			_sanitizeNode(node, root);
+		}
+	};
+	/**
+	* Records that _sanitizeElements processed `node`. No-op outside IN_PLACE.
+	* Fails closed when a node that left the tree comes back too often.
+	*
+	* @param node the node being processed
+	*/
+	const _markVisited = function _markVisited(node) {
+		if (!IN_PLACE_VISITED) return;
+		setAdd(IN_PLACE_VISITED, node);
+		const returns = mapGet(IN_PLACE_RETURNS, node);
+		if (returns === void 0) return;
+		if (returns >= MAX_UNVISITED_ROUNDS) throw typeErrorCreate("the tree kept changing during in-place sanitization; refusing to return it");
+		mapSet(IN_PLACE_RETURNS, node, returns + 1);
+	};
+	/**
+	* Forgets that `node` was processed: it was removed or detached. If a hook
+	* or custom element puts it back, _sanitizeUnvisitedNodes handles it again.
+	*
+	* @param node the node that left the tree
+	*/
+	const _unmarkVisited = function _unmarkVisited(node) {
+		if (!IN_PLACE_VISITED) return;
+		setDelete(IN_PLACE_VISITED, node);
+		if (mapGet(IN_PLACE_RETURNS, node) === void 0) mapSet(IN_PLACE_RETURNS, node, 0);
+	};
+	/**
+	* Patch-linkage attributes (declarative partial updates): `patchsrc`
+	* always, `for` everywhere except on <label> and <output>. Gated on
+	* SAFE_FOR_XML. Shared by the IN_PLACE pre-pass and _isValidAttribute.
+	*
+	* @param lcName the transformCaseFunc'd attribute name
+	* @param lcTag the transformCaseFunc'd tag name of the carrying element
+	* @return true if the attribute is patch linkage and must be dropped
+	*/
+	const _isPatchLinkageAttribute = function _isPatchLinkageAttribute(lcName, lcTag) {
+		if (!SAFE_FOR_XML) return false;
+		if (lcName === "patchsrc") return true;
+		return lcName === "for" && lcTag !== "label" && lcTag !== "output";
+	};
+	/**
+	* IN_PLACE pre-pass: sever all patch linkage before the walk, so no patch
+	* can fire mid-walk into a part of the tree the walker already passed.
+	* Removes range markers (processing instructions, comments with markup)
+	* and strips linkage attributes. It cannot undo a patch that already fired.
+	*
+	* TODO: if the shipped feature can patch through `for` on <label>/<output>,
+	* drop that pair here too.
+	*
+	* @param root the in-place root to sweep
+	*/
+	const _neutralizePatchLinkage = function _neutralizePatchLinkage(root) {
+		if (!SAFE_FOR_XML) return;
+		_walkTree(root, (node) => {
+			const nodeType = _readNodeType(node);
+			if (nodeType === NODE_TYPE.processingInstruction || nodeType === NODE_TYPE.comment && regExpTest(COMMENT_MARKUP_PROBE, node.data)) {
+				try {
+					remove(node);
+				} catch (_) {}
+				return false;
+			}
+			if (nodeType === NODE_TYPE.element) {
+				const element = node;
+				const lcTag = transformCaseFunc(_readNodeName(node));
+				try {
+					if (element.hasAttribute && element.hasAttribute("patchsrc")) element.removeAttribute("patchsrc");
+					if (element.hasAttribute && element.hasAttribute("for") && _isPatchLinkageAttribute("for", lcTag)) element.removeAttribute("for");
+				} catch (_) {}
+			}
+			return true;
+		});
+	};
+	/**
+	* _initDocument
+	*
+	* @param dirty - a string of dirty markup
+	* @return a DOM, filled with the dirty markup
+	*/
+	const _initDocument = function _initDocument(dirty) {
+		let doc = null;
+		let leadingWhitespace = null;
+		if (FORCE_BODY) dirty = "<remove></remove>" + dirty;
+		else {
+			const matches = stringMatch(dirty, LEADING_WHITESPACE);
+			leadingWhitespace = matches && matches[0];
+		}
+		if (PARSER_MEDIA_TYPE === "application/xhtml+xml" && NAMESPACE === HTML_NAMESPACE) dirty = "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head></head><body>" + dirty + "</body></html>";
+		const dirtyPayload = trustedTypesPolicy ? _createTrustedHTML(dirty) : dirty;
+		if (NAMESPACE === HTML_NAMESPACE) try {
+			doc = new DOMParser().parseFromString(dirtyPayload, PARSER_MEDIA_TYPE);
+		} catch (_) {}
+		if (!doc || !doc.documentElement) {
+			doc = implementation.createDocument(NAMESPACE, "template", null);
+			try {
+				doc.documentElement.innerHTML = IS_EMPTY_INPUT ? emptyHTML : dirtyPayload;
+			} catch (_) {}
+		}
+		const body = doc.body || doc.documentElement;
+		if (dirty && leadingWhitespace) body.insertBefore(document.createTextNode(leadingWhitespace), body.childNodes[0] || null);
+		if (NAMESPACE === HTML_NAMESPACE) return getElementsByTagName.call(doc, WHOLE_DOCUMENT ? "html" : "body")[0];
+		return WHOLE_DOCUMENT ? doc.documentElement : body;
+	};
+	/**
+	* Creates a NodeIterator over `root`. ownerDocument is read through the
+	* cached getter: a form child named "ownerDocument" shadows the direct
+	* read and would make createNodeIterator throw.
+	*
+	* @param root The node to start traversing on.
+	* @param characterDataOnly whether to skip elements
+	* @return The created NodeIterator
+	*/
+	const _createNodeIterator = function _createNodeIterator(root) {
+		let characterDataOnly = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : false;
+		const doc = getOwnerDocument ? getOwnerDocument(root) : root.ownerDocument;
+		return createNodeIterator.call(doc || root, root, (characterDataOnly ? 0 : NodeFilter.SHOW_ELEMENT) | NodeFilter.SHOW_COMMENT | NodeFilter.SHOW_TEXT | NodeFilter.SHOW_PROCESSING_INSTRUCTION | NodeFilter.SHOW_CDATA_SECTION, null);
+	};
+	/**
+	* Replace template expression syntax (mustache, ERB, template
+	* literal) with a space; shared by all SAFE_FOR_TEMPLATES scrub
+	* sites. Order matters: mustache, then ERB, then template literal.
+	*
+	* @param value the string to scrub
+	* @returns the scrubbed string
+	*/
+	const _stripTemplateExpressions = function _stripTemplateExpressions(value) {
+		value = stringReplace(value, MUSTACHE_EXPR$1, " ");
+		value = stringReplace(value, ERB_EXPR$1, " ");
+		value = stringReplace(value, TMPLIT_EXPR$1, " ");
+		return value;
+	};
+	/**
+	* Strips template expressions from the character data under `node`,
+	* template contents included. Runs after the walk, since an expression can
+	* also form when a removed element leaves two text nodes adjacent. Works on
+	* the nodes rather than on markup, which keeps node references intact and
+	* sees `<%` unescaped. Attribute values are handled in _sanitizeAttributes.
+	*
+	* @param node The root element whose character data should be scrubbed.
+	*/
+	const _scrubTemplateExpressions2 = function _scrubTemplateExpressions(node) {
+		var _node$querySelectorAl;
+		_scrubOwnCharacterData(node);
+		const templates = (_node$querySelectorAl = node.querySelectorAll) === null || _node$querySelectorAl === void 0 ? void 0 : _node$querySelectorAl.call(node, "template");
+		if (templates) arrayForEach(templates, (tmpl) => {
+			if (_isDocumentFragment(tmpl.content)) _scrubTemplateExpressions2(tmpl.content);
+		});
+	};
+	const TABLE_STRUCTURE = "table,tbody,thead,tfoot,tr,colgroup";
+	const TABLE_CONTENT = addToSet({}, [
+		"caption",
+		"colgroup",
+		"col",
+		"thead",
+		"tbody",
+		"tfoot",
+		"tr",
+		"td",
+		"th",
+		"style",
+		"script",
+		"template"
+	]);
+	/**
+	* Moves content the HTML parser would foster-parent to where it would put
+	* it: in front of the table. Only a tree the parser did not build, or one
+	* changed after the parse, holds such content. Without this, a reparse
+	* reorders the text and can join fragments that were not neighbours.
+	*
+	* @param root The root whose tables should be checked.
+	*/
+	const _fosterTableContent = function _fosterTableContent(root) {
+		var _root$querySelectorAl;
+		if (PARSER_MEDIA_TYPE === "application/xhtml+xml") return;
+		const structures = (_root$querySelectorAl = root.querySelectorAll) === null || _root$querySelectorAl === void 0 ? void 0 : _root$querySelectorAl.call(root, TABLE_STRUCTURE);
+		if (!structures || structures.length === 0) return;
+		arrayForEach(structures, (structure) => {
+			arrayForEach(arraySlice(getChildNodes(structure)), (child) => {
+				const nodeType = _readNodeType(child);
+				if (!(nodeType === NODE_TYPE.text ? regExpTest(NON_WHITESPACE, child.data) : nodeType === NODE_TYPE.element && !TABLE_CONTENT[stringToLowerCase(_readNodeName(child))])) return;
+				let table = structure;
+				while (table && stringToLowerCase(_readNodeName(table)) !== "table") table = table === root ? null : getParentNode(table);
+				const tableParent = table && table !== root ? getParentNode(table) : null;
+				if (tableParent) try {
+					tableParent.insertBefore(child, table);
+				} catch (_) {}
+			});
+		});
+	};
+	/**
+	* Normalizes `node` and strips template expressions from its own character
+	* data. Template contents and shadow roots are not entered, their own
+	* _sanitizeShadowDOM call scrubs them.
+	*
+	* @param node The root whose own character data should be scrubbed.
+	*/
+	const _scrubOwnCharacterData = function _scrubOwnCharacterData(node) {
+		_fosterTableContent(node);
+		node.normalize();
+		const walker = _createNodeIterator(node, true);
+		let previousText = null;
+		let currentNode = walker.nextNode();
+		while (currentNode) {
+			let data = currentNode.data;
+			if (regExpTest(NUL, data)) {
+				data = stringReplace(data, NUL, "");
+				currentNode.data = data;
+			}
+			if (regExpTest(TMPL_MARKER, data)) {
+				data = _stripTemplateExpressions(data);
+				currentNode.data = data;
+			}
+			if (data && _readNodeType(currentNode) === NODE_TYPE.text) {
+				if (previousText) {
+					const tail = previousText.data;
+					const boundary = tail[tail.length - 1] + data[0];
+					if (regExpTest(TMPL_MARKER, boundary)) previousText.data = _stripTemplateExpressions(tail + data[0]);
+				}
+				previousText = currentNode;
+			}
+			currentNode = walker.nextNode();
+		}
+	};
+	/**
+	* Detects DOM clobbering on a form, the only element whose named children
+	* shadow its own properties. Each probe compares a direct read with what
+	* the property has to be.
+	*
+	* @param element element to check for clobbering attacks
+	* @return true if clobbered, false if safe
+	*/
+	const _isClobbered = function _isClobbered(element) {
+		const realTagName = getNodeName ? getNodeName(element) : null;
+		if (typeof realTagName !== "string") return false;
+		if (transformCaseFunc(realTagName) !== "form") return false;
+		return typeof element.nodeName !== "string" || typeof element.textContent !== "string" || typeof element.removeChild !== "function" || element.attributes !== getAttributes(element) || typeof element.removeAttribute !== "function" || typeof element.removeAttributeNode !== "function" || typeof element.getAttributeNode !== "function" || typeof element.setAttribute !== "function" || typeof element.namespaceURI !== "string" || typeof element.insertBefore !== "function" || typeof element.hasChildNodes !== "function" || element.nodeType !== getNodeType(element) || element.childNodes !== getChildNodes(element);
+	};
+	/**
+	* Reads nodeType through the cached getter, so the result holds for nodes
+	* from any realm (GHSA-4w3q-35jp-p934) and cannot be clobbered.
+	*
+	* @param value anything
+	* @return the node type, or null if value is not a DOM node
+	*/
+	const _nodeTypeOf = function _nodeTypeOf(value) {
+		if (!getNodeType || typeof value !== "object" || value === null) return null;
+		try {
+			const nodeType = getNodeType(value);
+			return typeof nodeType === "number" ? nodeType : null;
+		} catch (_) {
+			return null;
+		}
+	};
+	const _isDocumentFragment = function _isDocumentFragment(value) {
+		return _nodeTypeOf(value) === NODE_TYPE.documentFragment;
+	};
+	const _isNode = function _isNode(value) {
+		return _nodeTypeOf(value) !== null;
+	};
+	function _executeHooks(hooks, currentNode, data) {
+		if (hooks.length === 0) return;
+		arrayForEach(hooks, (hook) => {
+			hook.call(DOMPurify, currentNode, data, CONFIG);
+		});
+	}
+	/**
+	* Elements in a state the HTML parser never produces: a void element with
+	* children, a text-only element with an element child or, for literal-text
+	* elements, with markup-like text. See VOID_ELEMENTS, LITERAL_TEXT_ELEMENTS
+	* and ESCAPABLE_TEXT_ELEMENTS. Reads textContent, as an XML document
+	* escapes innerHTML. Elements only: a processing instruction's nodeName is
+	* its target and can collide with these names.
+	*
+	* @param currentNode the element to inspect
+	* @param tagName the element's transformCaseFunc'd tag name
+	* @return true if the element must be removed
+	*/
+	const _isMalformedElement = function _isMalformedElement(currentNode, tagName) {
+		const isVoid = Boolean(VOID_ELEMENTS[tagName]);
+		const literal = Boolean(LITERAL_TEXT_ELEMENTS[tagName]);
+		if (!isVoid && !literal && !ESCAPABLE_TEXT_ELEMENTS[tagName]) return false;
+		if (_readNamespaceURI(currentNode) !== HTML_NAMESPACE) return false;
+		if (isVoid) return currentNode.hasChildNodes();
+		if (_isNode(currentNode.firstElementChild)) return true;
+		return literal && typeof currentNode.textContent === "string" && regExpTest(ELEMENT_MARKUP_PROBE, currentNode.textContent);
+	};
+	/**
+	* Structural-threat checks that condemn a node regardless of the
+	* allowlists: mXSS via namespace confusion, risky CSS construction,
+	* processing instructions, markup-bearing comments. Pure predicate;
+	* the caller removes. Check order is load-bearing.
+	*
+	* @param currentNode the node to inspect
+	* @param tagName the node's transformCaseFunc'd tag name
+	* @param nodeType the node's type, read through the cached getter
+	* @param root the current walk root
+	* @return true if the node must be removed
+	*/
+	const _isUnsafeNode = function _isUnsafeNode(currentNode, tagName, nodeType, root) {
+		if (SAFE_FOR_XML && nodeType === NODE_TYPE.element && !(tagName === "body" && getParentNode(currentNode) === root) && currentNode.hasChildNodes() && !_isNode(currentNode.firstElementChild) && regExpTest(ELEMENT_MARKUP_PROBE, currentNode.textContent) && regExpTest(ELEMENT_MARKUP_PROBE, currentNode.innerHTML)) return true;
+		if (SAFE_FOR_XML && nodeType === NODE_TYPE.element && _isMalformedElement(currentNode, tagName)) return true;
+		if (nodeType === NODE_TYPE.processingInstruction) return true;
+		if (SAFE_FOR_XML && nodeType === NODE_TYPE.comment && regExpTest(COMMENT_UNSAFE, currentNode.data)) return true;
+		return false;
+	};
+	/**
+	* Evaluate a CUSTOM_ELEMENT_HANDLING check (a RegExp or a predicate
+	* function, per the validation in _parseConfig) against a name.
+	* Additional arguments are forwarded to predicate functions - the
+	* attributeNameCheck predicate receives the tag name as its second
+	* argument. A null/absent check never matches.
+	*
+	* @param check the configured tagNameCheck / attributeNameCheck value
+	* @param name the name to test
+	* @param args extra arguments forwarded to a predicate function
+	* @return true if the check matches the name
+	*/
+	const _matchesNameCheck = function _matchesNameCheck(check, name) {
+		if (check instanceof RegExp) return regExpTest(check, name);
+		if (check instanceof Function) {
+			for (var _len = arguments.length, args = new Array(_len > 2 ? _len - 2 : 0), _key = 2; _key < _len; _key++) args[_key - 2] = arguments[_key];
+			return Boolean(check(name, ...args));
+		}
+		return false;
+	};
+	/**
+	* Handles a node whose tag is forbidden or not allowlisted: hoists its
+	* content per KEEP_CONTENT and removes it. The one exception is a custom
+	* element allowed via CUSTOM_ELEMENT_HANDLING, which is kept.
+	*
+	* @param currentNode the disallowed node
+	* @param tagName the node's transformCaseFunc'd tag name
+	* @return true if the node was removed, false if kept
+	*/
+	const _sanitizeDisallowedNode = function _sanitizeDisallowedNode(currentNode, tagName, root) {
+		if (!FORBID_TAGS[tagName] && _isBasicCustomElement(tagName) && _matchesNameCheck(CUSTOM_ELEMENT_HANDLING.tagNameCheck, tagName)) return false;
+		if (KEEP_CONTENT && !FORBID_CONTENTS[tagName] && !FORBID_CONTENTS[stringToLowerCase(tagName)]) {
+			const parentNode = getParentNode(currentNode);
+			const childNodes = getChildNodes(currentNode);
+			if (childNodes && parentNode && currentNode !== root) {
+				const childCount = childNodes.length;
+				for (let i = childCount - 1; i >= 0; --i) parentNode.insertBefore(childNodes[i], getNextSibling(currentNode));
+			}
+		}
+		_forceRemove(currentNode);
+		return true;
+	};
+	/**
+	* Forks an allowlist off its shared binding (the instance default or the
+	* setConfig() capture) before a hook sees it, so a hook's widening stays
+	* within the call. A set that is already call-local is returned as is.
+	*
+	* @param hookList the uponSanitize* hook array for this event
+	* @param set the current ALLOWED_TAGS / ALLOWED_ATTR binding
+	* @param defaultSet the per-instance DEFAULT_ALLOWED_* constant
+	* @param setConfigSet the captured setConfig() binding, or null
+	* @return a call-local clone if a hook is present and set is still shared,
+	*   else set unchanged
+	*/
+	const _forkSharedAllowlist = function _forkSharedAllowlist(hookList, set, defaultSet, setConfigSet) {
+		if (hookList.length === 0) return set;
+		return set === defaultSet || set === setConfigSet ? cloneSet(set) : set;
+	};
+	/**
+	* A hook may have detached the node it was called for. If so, treat it as
+	* removed and stop processing it; the walk root is exempt. On the IN_PLACE
+	* path the detached subtree is neutralized right away.
+	*
+	* @param currentNode the node a hook may have detached
+	* @param root the current walk root
+	* @return true if the node was detached
+	*/
+	const _handleHookDetachedNode = function _handleHookDetachedNode(currentNode, root) {
+		if (currentNode === root || getParentNode(currentNode) !== null) return false;
+		if (IN_PLACE) _neutralizeSubtree(currentNode);
+		_unmarkVisited(currentNode);
+		return true;
+	};
+	/**
+	* _sanitizeElements
+	*
+	* @protect nodeName
+	* @protect textContent
+	* @protect removeChild
+	* @param currentNode to check for permission to exist
+	* @return true if node was killed, false if left alive
+	*/
+	const _sanitizeElements = function _sanitizeElements(currentNode, root) {
+		_markVisited(currentNode);
+		_executeHooks(hooks.beforeSanitizeElements, currentNode, null);
+		if (_handleHookDetachedNode(currentNode, root)) return true;
+		if (_isClobbered(currentNode)) {
+			_forceRemove(currentNode);
+			return true;
+		}
+		const tagName = transformCaseFunc(_readNodeName(currentNode));
+		const nodeType = _readNodeType(currentNode);
+		ALLOWED_TAGS = _forkSharedAllowlist(hooks.uponSanitizeElement, ALLOWED_TAGS, DEFAULT_ALLOWED_TAGS, SET_CONFIG_ALLOWED_TAGS);
+		_executeHooks(hooks.uponSanitizeElement, currentNode, {
+			tagName,
+			allowedTags: ALLOWED_TAGS
+		});
+		if (_handleHookDetachedNode(currentNode, root)) return true;
+		if (_isUnsafeNode(currentNode, tagName, nodeType, root)) {
+			_forceRemove(currentNode);
+			return true;
+		}
+		if ((FORBID_TAGS[tagName] || !(EXTRA_ELEMENT_HANDLING.tagCheck instanceof Function && EXTRA_ELEMENT_HANDLING.tagCheck(tagName)) && !ALLOWED_TAGS[tagName]) && _sanitizeDisallowedNode(currentNode, tagName, root)) return true;
+		if (nodeType === NODE_TYPE.element && !_checkValidNamespace(currentNode)) {
+			_forceRemove(currentNode);
+			return true;
+		}
+		if ((tagName === "noscript" || tagName === "noembed" || tagName === "noframes") && regExpTest(FALLBACK_TAG_CLOSE, currentNode.innerHTML)) {
+			_forceRemove(currentNode);
+			return true;
+		}
+		if (SAFE_FOR_TEMPLATES && nodeType === NODE_TYPE.text) {
+			const text = currentNode.textContent;
+			const content = _stripTemplateExpressions(text);
+			if (text !== content) {
+				arrayPush(DOMPurify.removed, { element: currentNode.cloneNode() });
+				currentNode.textContent = content;
+			}
+		}
+		_executeHooks(hooks.afterSanitizeElements, currentNode, null);
+		return _handleHookDetachedNode(currentNode, root);
+	};
+	/**
+	* _isValidAttribute
+	*
+	* @param lcTag Lowercase tag name of containing element.
+	* @param lcName Lowercase attribute name.
+	* @param value Attribute value.
+	* @return Returns true if `value` is valid, otherwise false.
+	*/
+	const _isValidAttribute = function _isValidAttribute(lcTag, lcName, value) {
+		if (FORBID_ATTR[lcName]) return false;
+		if (_isPatchLinkageAttribute(lcName, lcTag)) return false;
+		if (SANITIZE_DOM && (lcName === "id" || lcName === "name") && (value in document || value in formElement)) return false;
+		const nameIsPermitted = ALLOWED_ATTR[lcName] || EXTRA_ELEMENT_HANDLING.attributeCheck instanceof Function && EXTRA_ELEMENT_HANDLING.attributeCheck(lcName, lcTag);
+		if (ALLOW_DATA_ATTR && regExpTest(DATA_ATTR$1, lcName)) return true;
+		if (ALLOW_ARIA_ATTR && regExpTest(ARIA_ATTR$1, lcName)) return true;
+		if (!nameIsPermitted) return _isBasicCustomElement(lcTag) && _matchesNameCheck(CUSTOM_ELEMENT_HANDLING.tagNameCheck, lcTag) && _matchesNameCheck(CUSTOM_ELEMENT_HANDLING.attributeNameCheck, lcName, lcTag) || lcName === "is" && CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements && _matchesNameCheck(CUSTOM_ELEMENT_HANDLING.tagNameCheck, value);
+		if (URI_SAFE_ATTRIBUTES[lcName]) return true;
+		const compactValue = stringReplace(value, ATTR_WHITESPACE$1, "");
+		if (regExpTest(IS_ALLOWED_URI$1, compactValue)) return true;
+		if ((lcName === "src" || lcName === "xlink:href" || lcName === "href") && lcTag !== "script" && stringIndexOf(value, "data:") === 0 && DATA_URI_TAGS[lcTag]) return true;
+		if (ALLOW_UNKNOWN_PROTOCOLS && !regExpTest(IS_SCRIPT_OR_DATA$1, compactValue)) return true;
+		return !value;
+	};
+	const RESERVED_CUSTOM_ELEMENT_NAMES = addToSet({}, [
+		"annotation-xml",
+		"color-profile",
+		"font-face",
+		"font-face-format",
+		"font-face-name",
+		"font-face-src",
+		"font-face-uri",
+		"missing-glyph"
+	]);
+	/**
+	* _isBasicCustomElement
+	* checks if at least one dash is included in tagName, and it's not the first char
+	* for more sophisticated checking see https://github.com/sindresorhus/validate-element-name
+	*
+	* @param tagName name of the tag of the node to sanitize
+	* @returns Returns true if the tag name meets the basic criteria for a custom element, otherwise false.
+	*/
+	const _isBasicCustomElement = function _isBasicCustomElement(tagName) {
+		return !RESERVED_CUSTOM_ELEMENT_NAMES[stringToLowerCase(tagName)] && regExpTest(CUSTOM_ELEMENT$1, tagName);
+	};
+	/**
+	* Wrap an attribute value in the matching Trusted Types object when
+	* the active policy requires it. Namespaced attributes pass through
+	* unchanged (no TT support yet, see
+	* https://bugs.chromium.org/p/chromium/issues/detail?id=1305293).
+	*
+	* @param lcTag lowercase tag name of the containing element
+	* @param lcName lowercase attribute name
+	* @param namespaceURI the attribute's namespace, if any
+	* @param value the attribute value to wrap
+	* @return the value, wrapped when Trusted Types demand it
+	*/
+	const _applyTrustedTypesToAttribute = function _applyTrustedTypesToAttribute(lcTag, lcName, namespaceURI, value) {
+		if (trustedTypesPolicy && typeof trustedTypes === "object" && typeof trustedTypes.getAttributeType === "function" && !namespaceURI) switch (trustedTypes.getAttributeType(lcTag, lcName)) {
+			case "TrustedHTML": return _createTrustedHTML(value);
+			case "TrustedScriptURL": return _createTrustedScriptURL(value);
+		}
+		return value;
+	};
+	/**
+	* Writes a changed attribute value back. If the new value clobbers, the
+	* element is removed; if the write fails, the attribute is.
+	*
+	* @param currentNode the element carrying the attribute
+	* @param name the attribute name as present on the element
+	* @param namespaceURI the attribute's namespace, if any
+	* @param value the new attribute value
+	* @return true if the value was written without introducing clobbering
+	*/
+	const _setAttributeValue = function _setAttributeValue(currentNode, name, namespaceURI, value) {
+		try {
+			if (namespaceURI) currentNode.setAttributeNS(namespaceURI, name, value);
+			else currentNode.setAttribute(name, value);
+			if (_isClobbered(currentNode)) {
+				_forceRemove(currentNode);
+				return false;
+			}
+			return true;
+		} catch (_) {
+			_removeAttribute(name, currentNode);
+			return false;
+		}
+	};
+	/**
+	* Value checks that apply before a hook can force-keep an attribute. Also
+	* used by isValidAttribute(), so it never approves a value that sanitize()
+	* would strip.
+	*
+	* @param name the attribute name as found on the node (case preserved)
+	* @param value the attribute value
+	* @returns true if the attribute must be removed because of its value
+	*/
+	const _isUnsafeAttributeValue = function _isUnsafeAttributeValue(name, value) {
+		if (SAFE_FOR_XML && regExpTest(ATTR_VALUE_BREAKOUT, value)) return true;
+		return stringToLowerCase(name) === "attributename" && stringIndexOf(value, "href") !== -1;
+	};
+	/**
+	* _sanitizeAttributes
+	*
+	* @protect attributes
+	* @protect nodeName
+	* @protect removeAttribute
+	* @protect setAttribute
+	*
+	* @param currentNode to sanitize
+	* @param root the current walk root
+	*/
+	const _sanitizeAttributes = function _sanitizeAttributes(currentNode, root) {
+		_executeHooks(hooks.beforeSanitizeAttributes, currentNode, null);
+		if (_handleHookDetachedNode(currentNode, root)) return;
+		const attributes = _readAttributes(currentNode);
+		if (!attributes || _isClobbered(currentNode)) return;
+		ALLOWED_ATTR = _forkSharedAllowlist(hooks.uponSanitizeAttribute, ALLOWED_ATTR, DEFAULT_ALLOWED_ATTR, SET_CONFIG_ALLOWED_ATTR);
+		const hookEvent = {
+			attrName: "",
+			attrValue: "",
+			keepAttr: true,
+			allowedAttributes: ALLOWED_ATTR,
+			forceKeepAttr: void 0
+		};
+		let l = attributes.length;
+		const lcTag = transformCaseFunc(_readNodeName(currentNode));
+		while (l--) {
+			const attr = attributes[l];
+			if (!attr) continue;
+			const name = attr.name, namespaceURI = attr.namespaceURI, attrValue = attr.value;
+			const lcName = transformCaseFunc(name);
+			const initValue = attrValue;
+			let value = name === "value" ? initValue : stringTrim(initValue);
+			let recreatedNamedProp = false;
+			hookEvent.attrName = lcName;
+			hookEvent.attrValue = value;
+			hookEvent.keepAttr = true;
+			hookEvent.forceKeepAttr = void 0;
+			_executeHooks(hooks.uponSanitizeAttribute, currentNode, hookEvent);
+			value = hookEvent.attrValue;
+			if (SANITIZE_NAMED_PROPS && (lcName === "id" || lcName === "name") && stringIndexOf(value, SANITIZE_NAMED_PROPS_PREFIX) !== 0) {
+				_removeAttribute(name, currentNode, attr);
+				value = SANITIZE_NAMED_PROPS_PREFIX + value;
+				recreatedNamedProp = true;
+			}
+			if (_isUnsafeAttributeValue(name, value)) {
+				_removeAttribute(name, currentNode, attr);
+				continue;
+			}
+			if (hookEvent.forceKeepAttr) continue;
+			if (!hookEvent.keepAttr) {
+				_removeAttribute(name, currentNode, attr);
+				continue;
+			}
+			if (!ALLOW_SELF_CLOSE_IN_ATTR && regExpTest(SELF_CLOSING_TAG, value)) {
+				_removeAttribute(name, currentNode, attr);
+				continue;
+			}
+			if (SAFE_FOR_TEMPLATES) value = _stripTemplateExpressions(value);
+			if (!_isValidAttribute(lcTag, lcName, value)) {
+				_removeAttribute(name, currentNode, attr);
+				continue;
+			}
+			value = _applyTrustedTypesToAttribute(lcTag, lcName, namespaceURI, value);
+			if (value !== initValue) {
+				if (_setAttributeValue(currentNode, name, namespaceURI, value) && recreatedNamedProp) arrayPop(DOMPurify.removed);
+			}
+		}
+		_executeHooks(hooks.afterSanitizeAttributes, currentNode, null);
+		_handleHookDetachedNode(currentNode, root);
+	};
+	/**
+	* Sanitizes one node: the node itself, its attributes and, for a
+	* template, its content.
+	*
+	* @param node the node to sanitize
+	* @param root the current walk root
+	*/
+	const _sanitizeNode = function _sanitizeNode(node, root) {
+		_sanitizeElements(node, root);
+		_sanitizeAttributes(node, root);
+		if (_isDocumentFragment(node.content)) _sanitizeShadowDOM2(node.content);
+	};
+	/**
+	* _sanitizeShadowDOM
+	*
+	* @param fragment to iterate over recursively
+	*/
+	const _sanitizeShadowDOM2 = function _sanitizeShadowDOM(fragment) {
+		let shadowNode = null;
+		const shadowIterator = _createNodeIterator(fragment);
+		_executeHooks(hooks.beforeSanitizeShadowDOM, fragment, null);
+		while (shadowNode = shadowIterator.nextNode()) {
+			_executeHooks(hooks.uponSanitizeShadowNode, shadowNode, null);
+			_sanitizeNode(shadowNode, fragment);
+			if (_readNodeType(shadowNode) === NODE_TYPE.element) {
+				const innerSr = getShadowRoot(shadowNode);
+				if (_isDocumentFragment(innerSr)) {
+					_sanitizeAttachedShadowRoots(innerSr);
+					_sanitizeShadowDOM2(innerSr);
+				}
+			}
+		}
+		if (SAFE_FOR_TEMPLATES) _scrubOwnCharacterData(fragment);
+		_executeHooks(hooks.afterSanitizeShadowDOM, fragment, null);
+	};
+	/**
+	* Sanitizes every attached shadow root under `root`, since the node
+	* iterator does not enter shadow trees. Needed for IN_PLACE input and for
+	* DOM input whose clonable shadow roots were copied by importNode().
+	*
+	* @param root the subtree root to walk for attached shadow roots
+	*/
+	const _sanitizeAttachedShadowRoots = function _sanitizeAttachedShadowRoots(root) {
+		const stack = [{
+			node: root,
+			shadow: null
+		}];
+		while (stack.length > 0) {
+			const item = stack.pop();
+			if (item.shadow) {
+				_sanitizeShadowDOM2(item.shadow);
+				continue;
+			}
+			const node = item.node;
+			const isElement = _readNodeType(node) === NODE_TYPE.element;
+			const childNodes = getChildNodes(node);
+			if (childNodes) for (let i = childNodes.length - 1; i >= 0; --i) stack.push({
+				node: childNodes[i],
+				shadow: null
+			});
+			if (isElement) {
+				const rootName = getNodeName ? getNodeName(node) : null;
+				if (typeof rootName === "string" && transformCaseFunc(rootName) === "template") {
+					const content = node.content;
+					if (_isDocumentFragment(content)) stack.push({
+						node: content,
+						shadow: null
+					});
+				}
+			}
+			if (isElement) {
+				const sr = getShadowRoot(node);
+				if (_isDocumentFragment(sr)) stack.push({
+					node: null,
+					shadow: sr
+				}, {
+					node: sr,
+					shadow: null
+				});
+			}
+		}
+	};
+	const _sanitize = function _sanitize(dirty) {
+		let cfg = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
+		let body = null;
+		let importedNode = null;
+		let currentNode = null;
+		let returnNode = null;
+		IS_EMPTY_INPUT = !dirty;
+		if (IS_EMPTY_INPUT) dirty = "<!-->";
+		if (typeof dirty !== "string" && !_isNode(dirty)) {
+			dirty = stringifyValue(dirty);
+			if (typeof dirty !== "string") throw typeErrorCreate("dirty is not a string, aborting");
+		}
+		if (!DOMPurify.isSupported) return dirty;
+		if (SET_CONFIG) {
+			ALLOWED_TAGS = SET_CONFIG_ALLOWED_TAGS;
+			ALLOWED_ATTR = SET_CONFIG_ALLOWED_ATTR;
+		} else _parseConfig(cfg);
+		ACTIVE_CONFIG = CONFIG;
+		DOMPurify.removed = [];
+		const inPlace = IN_PLACE && typeof dirty !== "string" && _isNode(dirty);
+		let inPlaceNodes = [];
+		const outerVisited = IN_PLACE_VISITED;
+		const outerReturns = IN_PLACE_RETURNS;
+		if (inPlace) {
+			_neutralizePatchLinkage(dirty);
+			inPlaceNodes = _collectLiveNodes(dirty);
+			const nn = _readNodeName(dirty);
+			if (typeof nn === "string") {
+				const tagName = transformCaseFunc(nn);
+				if (!ALLOWED_TAGS[tagName] || FORBID_TAGS[tagName]) {
+					_failClosed(dirty, inPlaceNodes);
+					throw typeErrorCreate("root node is forbidden and cannot be sanitized in-place");
+				}
+			}
+			if (_isClobbered(dirty)) {
+				_failClosed(dirty, inPlaceNodes);
+				throw typeErrorCreate("root node is clobbered and cannot be sanitized in-place");
+			}
+			IN_PLACE_VISITED = setCreate();
+			IN_PLACE_RETURNS = mapCreate();
+		} else if (_isNode(dirty)) {
+			body = _initDocument("<!---->");
+			const scratchDocument = body.ownerDocument;
+			importedNode = scratchDocument.importNode(dirty, true);
+			const isHtmlElement = importedNode.nodeType === NODE_TYPE.element && _readNamespaceURI(importedNode) === HTML_NAMESPACE;
+			if (isHtmlElement && scratchDocument.body && importedNode.nodeName === "BODY") {
+				scratchDocument.documentElement.replaceChild(importedNode, scratchDocument.body);
+				body = importedNode;
+			} else if (isHtmlElement && importedNode.nodeName === "HTML") {
+				scratchDocument.replaceChild(importedNode, scratchDocument.documentElement);
+				body = importedNode;
+			} else body.appendChild(importedNode);
+			_sanitizeAttachedShadowRoots(body);
+		} else {
+			if (!RETURN_DOM && !SAFE_FOR_TEMPLATES && !WHOLE_DOCUMENT && dirty.indexOf("<") === -1) return _signOutput(dirty);
+			body = _initDocument(dirty);
+			if (!body) return RETURN_DOM ? null : RETURN_TRUSTED_TYPE ? emptyHTML : "";
+		}
+		if (body && FORCE_BODY) _forceRemove(body.firstChild);
+		const walkRoot = inPlace ? dirty : body;
+		let mirrorObserver = null;
+		try {
+			if (inPlace) {
+				mirrorObserver = _observeMirrorTargets(inPlaceNodes);
+				_sanitizeAttachedShadowRoots(dirty);
+			}
+			const nodeIterator = _createNodeIterator(walkRoot);
+			while (currentNode = nodeIterator.nextNode()) _sanitizeNode(currentNode, walkRoot);
+			if (inPlace) _sanitizeUnvisitedNodes(dirty, inPlaceNodes);
+		} catch (error) {
+			if (inPlace) _failClosed(dirty, inPlaceNodes);
+			throw error;
+		} finally {
+			if (mirrorObserver) _neutralizeMirrorCopies(mirrorObserver);
+			IN_PLACE_VISITED = outerVisited;
+			IN_PLACE_RETURNS = outerReturns;
+		}
+		if (inPlace) {
+			if (_neutralizeDiscarded(dirty, inPlaceNodes)) throw typeErrorCreate("a node selected for removal could not be safely returned; refusing to sanitize in place");
+			if (SAFE_FOR_TEMPLATES) _scrubTemplateExpressions2(dirty);
+			return dirty;
+		}
+		if (RETURN_DOM) {
+			if (SAFE_FOR_TEMPLATES) _scrubTemplateExpressions2(body);
+			if (RETURN_DOM_FRAGMENT) {
+				returnNode = createDocumentFragment.call(body.ownerDocument);
+				while (body.firstChild) returnNode.appendChild(body.firstChild);
+			} else returnNode = body;
+			if (ALLOWED_ATTR.shadowroot || ALLOWED_ATTR.shadowrootmode) returnNode = importNode.call(originalDocument, returnNode, true);
+			return returnNode;
+		}
+		if (SAFE_FOR_TEMPLATES) _scrubOwnCharacterData(body);
+		let serializedHTML = WHOLE_DOCUMENT ? body.outerHTML : body.innerHTML;
+		if (WHOLE_DOCUMENT && ALLOWED_TAGS["!doctype"] && body.ownerDocument && body.ownerDocument.doctype && body.ownerDocument.doctype.name && regExpTest(DOCTYPE_NAME, body.ownerDocument.doctype.name)) serializedHTML = "<!DOCTYPE " + body.ownerDocument.doctype.name + ">\n" + serializedHTML;
+		return _signOutput(serializedHTML);
+	};
+	DOMPurify.sanitize = function(dirty) {
+		let cfg = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
+		const outerConfig = ACTIVE_CONFIG;
+		const outerTags = ALLOWED_TAGS;
+		const outerAttr = ALLOWED_ATTR;
+		const outerRemoved = DOMPurify.removed;
+		ACTIVE_CONFIG = null;
+		try {
+			return _sanitize(dirty, cfg);
+		} finally {
+			ACTIVE_CONFIG = outerConfig;
+			if (outerConfig) {
+				if (!SET_CONFIG) _parseConfig(outerConfig);
+				ALLOWED_TAGS = outerTags;
+				ALLOWED_ATTR = outerAttr;
+				DOMPurify.removed = outerRemoved;
+			}
+		}
+	};
+	DOMPurify.setConfig = function() {
+		let cfg = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : {};
+		_parseConfig(cfg);
+		SET_CONFIG = true;
+		SET_CONFIG_ALLOWED_TAGS = ALLOWED_TAGS;
+		SET_CONFIG_ALLOWED_ATTR = ALLOWED_ATTR;
+	};
+	DOMPurify.clearConfig = function() {
+		CONFIG = null;
+		SET_CONFIG = false;
+		SET_CONFIG_ALLOWED_TAGS = null;
+		SET_CONFIG_ALLOWED_ATTR = null;
+		trustedTypesPolicy = defaultTrustedTypesPolicy;
+		emptyHTML = "";
+	};
+	DOMPurify.isValidAttribute = function(tag, attr, value) {
+		if (!CONFIG) _parseConfig({});
+		const lcTag = transformCaseFunc(tag);
+		const lcName = transformCaseFunc(attr);
+		if (typeof value === "string" && (_isUnsafeAttributeValue(attr, value) || !ALLOW_SELF_CLOSE_IN_ATTR && regExpTest(SELF_CLOSING_TAG, value))) return false;
+		return _isValidAttribute(lcTag, lcName, value);
+	};
+	DOMPurify.addHook = function(entryPoint, hookFunction) {
+		if (typeof hookFunction !== "function") return;
+		if (!objectHasOwnProperty(hooks, entryPoint)) return;
+		arrayPush(hooks[entryPoint], hookFunction);
+	};
+	DOMPurify.removeHook = function(entryPoint, hookFunction) {
+		if (!objectHasOwnProperty(hooks, entryPoint)) return;
+		if (hookFunction !== void 0) {
+			const index = arrayLastIndexOf(hooks[entryPoint], hookFunction);
+			return index === -1 ? void 0 : arraySplice(hooks[entryPoint], index, 1)[0];
+		}
+		return arrayPop(hooks[entryPoint]);
+	};
+	DOMPurify.removeHooks = function(entryPoint) {
+		if (!objectHasOwnProperty(hooks, entryPoint)) return;
+		hooks[entryPoint] = [];
+	};
+	DOMPurify.removeAllHooks = function() {
+		hooks = _createHooksMap();
+	};
+	return DOMPurify;
+}
+var purify_default = createDOMPurify();
+return {
+  default: purify_default
+};
+})().default;
 
     const EN = {
       viewer: 'AsciiDoc',
@@ -28318,6 +30969,16 @@ return {
       includeTooLarge: 'Include is too large: `{target}`',
       includeEmpty: 'Include matched no lines: `{target}`',
       includeFailed: 'Could not include `{target}`: {message}',
+      plantumlUnavailable: 'The PlantUML renderer is unavailable.',
+      plantumlNoSource: 'The PlantUML diagram has no source.',
+      plantumlAlt: 'PlantUML diagram',
+      plantumlMissing: 'PlantUML source not found: {target}',
+      plantumlOutside: 'PlantUML source is outside the session workspace: {target}',
+      plantumlUnsupported: 'Only .puml, .iuml, .plantuml, and .pu files can be read for PlantUML: {target}',
+      plantumlRemote: 'Remote PlantUML includes are not supported: {target}',
+      plantumlTooLarge: 'PlantUML source is too large: {target}',
+      plantumlReadFailed: 'Could not read PlantUML source {target}: {message}',
+      plantumlFailed: 'Could not render PlantUML: {message}',
     };
     const RU = {
       viewer: 'AsciiDoc',
@@ -28363,6 +31024,16 @@ return {
       includeTooLarge: 'Файл include слишком большой: `{target}`.',
       includeEmpty: 'Include не выбрал ни одной строки: `{target}`.',
       includeFailed: 'Не удалось включить `{target}`: {message}',
+      plantumlUnavailable: 'Рендерер PlantUML недоступен.',
+      plantumlNoSource: 'У диаграммы PlantUML нет исходника.',
+      plantumlAlt: 'Диаграмма PlantUML',
+      plantumlMissing: 'Исходник PlantUML не найден: {target}',
+      plantumlOutside: 'Исходник PlantUML вне рабочей области сессии: {target}',
+      plantumlUnsupported: 'Для PlantUML можно читать только .puml, .iuml, .plantuml и .pu: {target}',
+      plantumlRemote: 'Удалённые include внутри PlantUML не поддерживаются: {target}',
+      plantumlTooLarge: 'Исходник PlantUML слишком большой: {target}',
+      plantumlReadFailed: 'Не удалось прочитать исходник PlantUML {target}: {message}',
+      plantumlFailed: 'Не удалось отрисовать PlantUML: {message}',
     };
     const ZH = {
       viewer: 'AsciiDoc',
@@ -28408,6 +31079,16 @@ return {
       includeTooLarge: '包含文件过大：`{target}`',
       includeEmpty: '包含未匹配任何行：`{target}`',
       includeFailed: '无法包含 `{target}`：{message}',
+      plantumlUnavailable: 'PlantUML 渲染器不可用。',
+      plantumlNoSource: 'PlantUML 图表没有源内容。',
+      plantumlAlt: 'PlantUML 图表',
+      plantumlMissing: '找不到 PlantUML 源文件：{target}',
+      plantumlOutside: 'PlantUML 源文件在会话工作区之外：{target}',
+      plantumlUnsupported: 'PlantUML 只能读取 .puml、.iuml、.plantuml 和 .pu 文件：{target}',
+      plantumlRemote: '不支持 PlantUML 中的远程 include：{target}',
+      plantumlTooLarge: 'PlantUML 源文件过大：{target}',
+      plantumlReadFailed: '无法读取 PlantUML 源文件 {target}：{message}',
+      plantumlFailed: '无法渲染 PlantUML：{message}',
     };
 
     // A fragment, not a standalone page: the preview pane already supplies the
@@ -28430,6 +31111,14 @@ return {
     const MAX_INCLUDE_DEPTH = 16;
     /** Total included text ceiling across one conversion, in UTF-16 code units. */
     const MAX_INCLUDE_TOTAL_CHARS = 8 * 1024 * 1024;
+    /** Route the PlantUML renderer and extension use to read diagram sources. Keep in sync with the Host. */
+    const PLANTUML_SOURCE_PATH = '/asciidoc-preview/plantuml/source';
+    /** Hidden same-origin document that owns the vendored PlantUML engine. */
+    const PLANTUML_RENDERER_PATH = '/asciidoc-preview/plantuml/renderer.html';
+    /** Timeout for one PlantUML render. */
+    const PLANTUML_RENDER_TIMEOUT_MS = 60 * 1000;
+    /** Timeout for booting the hidden renderer document and its engine. */
+    const PLANTUML_BOOT_TIMEOUT_MS = 30 * 1000;
     /** Asciidoctor tag marker directive. */
     const INCLUDE_TAG_DIRECTIVE = /\b(?:tag|(e)nd)::(\S+?)\[\](?=$|[ \r])/m;
 
@@ -28445,6 +31134,18 @@ return {
       return String(value)
         .replace(/&/g, '&amp;')
         .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    /**
+     * Escape one value for HTML text content.
+     * @param {string} value - raw value.
+     * @returns {string} the escaped text.
+     */
+    function escapeHtmlText(value) {
+      return String(value)
+        .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;');
     }
@@ -28728,6 +31429,24 @@ return {
   border-radius: var(--dsw-radius-sm, 4px);
   background: var(--dsw-alias-bg-layer-1, transparent);
 }
+
+.adoc .plantuml-diagram {
+  margin-bottom: 1.15em;
+}
+.adoc .plantuml-diagram img {
+  max-width: 100%;
+  height: auto;
+}
+.adoc .plantuml-error {
+  margin: 0 0 1.15em;
+  padding: 8px 12px;
+  color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-bg-layer-1, transparent);
+  border: 1px dashed var(--dsw-alias-state-warn-primary, currentColor);
+  border-radius: var(--dsw-radius-sm, 8px);
+  font: var(--dsw-font-markdown-small, 12px/20px var(--dsw-font-family, system-ui, sans-serif));
+  white-space: pre-wrap;
+}
 `;
 
     /** Glyphs for Asciidoctor text-icon names, used by inline icon macros. */
@@ -28811,52 +31530,448 @@ return {
       }
     }
 
-    /** Elements that never enter the shadow document, whatever the source says. */
-    const BLOCKED_TAGS = 'script, iframe, frame, frameset, object, embed, link, meta, base, form, input, button, textarea, select, style, template';
+    /**
+     * Elements that never enter the shadow document. DOMPurify already excludes
+     * script-bearing and active SVG elements, but keeping the explicit list makes
+     * this policy independent of future sanitizer defaults.
+     */
+    const BLOCKED_TAGS = Object.freeze([
+      'script', 'iframe', 'frame', 'frameset', 'object', 'embed', 'link', 'meta', 'base',
+      'form', 'input', 'button', 'textarea', 'select', 'style', 'template',
+      'animate', 'animatemotion', 'animatetransform', 'set', 'discard', 'foreignobject', 'use',
+    ]);
 
     /**
-     * Parse the converted fragment in an inert document and remove active
-     * content before it reaches the shadow tree. Asciidoctor passes raw HTML
-     * blocks through even in secure mode, so event handlers and script-bearing
-     * elements are dropped instead of trusted.
-     * @param {string} html - the Asciidoctor HTML fragment.
-     * @returns {HTMLBodyElement | null} the cleaned inert body, or null when parsing failed.
+     * DOMPurify options. Returning a fragment lets the shadow article adopt clean
+     * nodes directly. DOM named-property protection is disabled because the nodes
+     * live in a shadow root and stripping ids such as `body` or `title` would
+     * break legitimate cross-references; the click handler uses querySelector,
+     * never named properties.
      */
-    function sanitize(html) {
-      const parsed = new DOMParser().parseFromString(
-        '<!doctype html><html><body>' + html + '</body></html>',
-        'text/html',
-      );
-      const body = parsed.body;
-      if (body === null) return null;
-      const blocked = body.querySelectorAll(BLOCKED_TAGS);
-      for (let index = 0; index < blocked.length; index += 1) blocked[index].remove();
-      const elements = body.querySelectorAll('*');
-      for (let index = 0; index < elements.length; index += 1) {
-        const element = elements[index];
-        const attributes = Array.from(element.attributes);
-        for (let position = 0; position < attributes.length; position += 1) {
-          const attribute = attributes[position];
-          const name = attribute.name.toLowerCase();
-          const value = attribute.value || '';
-          if (name.slice(0, 2) === 'on' || name === 'srcdoc' || name === 'formaction') {
-            element.removeAttribute(attribute.name);
-            continue;
-          }
-          if (name === 'style' && /(?:^|;)\s*(?:position|z-index|behavior)\s*:/i.test(value)) {
-            element.removeAttribute(attribute.name);
-            continue;
-          }
-          if ((name === 'href' || name === 'xlink:href') && /^\s*(javascript|vbscript|data):/i.test(value)) {
-            element.removeAttribute(attribute.name);
-            continue;
-          }
-          if (name === 'src' && /^\s*(javascript|vbscript|data:text\/html)/i.test(value)) {
-            element.removeAttribute(attribute.name);
+    const SANITIZE_OPTIONS = Object.freeze({
+      RETURN_DOM_FRAGMENT: true,
+      FORBID_TAGS: BLOCKED_TAGS,
+      SANITIZE_DOM: false,
+    });
+
+    /** Inline style properties removed after DOMPurify; the browser's CSS parser resolves comments and escapes first. */
+    const BLOCKED_STYLE_PROPERTIES = Object.freeze(['position', 'z-index', 'behavior']);
+
+    /**
+     * Remove positioning declarations from sanitized elements. DOMPurify owns
+     * the HTML/SVG safety policy and does not parse CSS, while raw HTML still
+     * must not be able to cover the Harness UI with a fixed-position element.
+     * @param {DocumentFragment} fragment - sanitized fragment.
+     * @returns {DocumentFragment} the same fragment.
+     */
+    function stripBlockedStyles(fragment) {
+      const styled = fragment.querySelectorAll('[style]');
+      for (let index = 0; index < styled.length; index += 1) {
+        const element = styled[index];
+        const style = element.style;
+        if (style === null || style === undefined) continue;
+        let changed = false;
+        for (const property of BLOCKED_STYLE_PROPERTIES) {
+          if (style.getPropertyValue(property) !== '') {
+            style.removeProperty(property);
+            changed = true;
           }
         }
+        if (changed && style.length === 0) element.removeAttribute('style');
       }
-      return body;
+      return fragment;
+    }
+
+    /**
+     * Sanitize the converted fragment with the vendored DOMPurify build before it
+     * reaches the shadow tree. Asciidoctor passes raw HTML blocks through even in
+     * secure mode, so this is the only route from converter output into the page.
+     * If the sanitizer is unavailable, paint nothing instead of trusting the input.
+     * @param {string} html - the Asciidoctor HTML fragment.
+     * @returns {DocumentFragment | null} clean nodes, or null when sanitizing is unavailable.
+     */
+    function sanitize(html) {
+      if (DOMPurify.isSupported !== true) return null;
+      const clean = DOMPurify.sanitize(html, SANITIZE_OPTIONS);
+      if (clean === null || typeof clean.querySelectorAll !== 'function') return null;
+      return stripBlockedStyles(clean);
+    }
+
+    /**
+     * Create the lazily booted hidden-iframe PlantUML renderer.
+     *
+     * Only one job is sent to the engine at a time because PlantUML's local file
+     * loader is a page-global callback whose base path belongs to the active
+     * render. Callers may abort queued or active jobs; an active engine render
+     * finishes off the critical path before the next job is dispatched.
+     * @returns {{ render: Function, dispose: Function }} the renderer service.
+     */
+    function createPlantUmlRenderer() {
+      const state = {
+        frame: null,
+        ready: false,
+        listener: null,
+        waiters: [],
+        queue: [],
+        pumping: false,
+        active: null,
+        bootTimer: null,
+        seq: 0,
+      };
+
+      /** @param {string} code - stable error code. @param {string} message - printable message. @returns {Error} */
+      function failure(code, message) {
+        const error = new Error(message);
+        error.code = code;
+        return error;
+      }
+
+      /** @returns {Error} an abort error with the browser-compatible name. */
+      function abortFailure() {
+        const error = failure('aborted', 'The PlantUML render was cancelled.');
+        error.name = 'AbortError';
+        return error;
+      }
+
+      /** @returns {{ promise: Promise, resolve: Function, reject: Function }} a settle-once deferred. */
+      function deferred() {
+        let resolvePromise;
+        let rejectPromise;
+        let settled = false;
+        const promise = new Promise((resolve, reject) => {
+          resolvePromise = resolve;
+          rejectPromise = reject;
+        });
+        return {
+          promise,
+          resolve(value) {
+            if (settled) return;
+            settled = true;
+            resolvePromise(value);
+          },
+          reject(error) {
+            if (settled) return;
+            settled = true;
+            rejectPromise(error);
+          },
+          get settled() {
+            return settled;
+          },
+        };
+      }
+
+      function clearBootTimer() {
+        if (state.bootTimer !== null) {
+          clearTimeout(state.bootTimer);
+          state.bootTimer = null;
+        }
+      }
+
+      /** @param {Error | undefined} error - rejection, or undefined for success. */
+      function settleWaiters(error) {
+        const waiters = state.waiters.splice(0);
+        for (let index = 0; index < waiters.length; index += 1) {
+          if (error === undefined) waiters[index].resolve();
+          else waiters[index].reject(error);
+        }
+      }
+
+      /**
+       * Settle one job's public promise at most once and detach its abort listener.
+       * @param {object} job - render job.
+       * @param {boolean} ok - whether the render succeeded.
+       * @param {unknown} value - render result or error.
+       */
+      function finishJob(job, ok, value) {
+        if (job.public.settled) return;
+        if (ok) job.public.resolve(value);
+        else job.public.reject(value);
+        if (typeof job.cleanup === 'function') job.cleanup();
+      }
+
+      /** @param {object} outcome - result handed to the pumping loop. */
+      function settleActive(outcome) {
+        const job = state.active;
+        if (job === null) return;
+        state.active = null;
+        if (job.timer !== null) {
+          clearTimeout(job.timer);
+          job.timer = null;
+        }
+        job.result.resolve(outcome);
+      }
+
+      /** @param {MessageEvent} event - a window message from the renderer frame. */
+      function handleMessage(event) {
+        if (typeof window === 'undefined' || event.origin !== window.location.origin) return;
+        if (state.frame === null || event.source !== state.frame.contentWindow) return;
+        const data = event.data;
+        if (data === null || typeof data !== 'object') return;
+        if (data.type === 'dsh-plantuml-ready') {
+          clearBootTimer();
+          state.ready = true;
+          settleWaiters();
+          return;
+        }
+        if (data.type === 'dsh-plantuml-boot-error') {
+          resetFrame(typeof data.message === 'string' && data.message.length > 0
+            ? data.message
+            : 'The PlantUML renderer failed to start.');
+          return;
+        }
+        if (data.type !== 'dsh-plantuml-result') return;
+        const job = state.active;
+        if (job === null || data.id !== job.id) return;
+        const files = [];
+        if (Array.isArray(data.files)) {
+          for (let index = 0; index < data.files.length; index += 1) {
+            const file = data.files[index];
+            if (file !== null && typeof file === 'object' && typeof file.path === 'string' && file.path.length > 0) {
+              files.push({ path: file.path, version: typeof file.version === 'string' ? file.version : '' });
+            }
+          }
+        }
+        if (data.ok === true && typeof data.svg === 'string' && data.svg.length > 0) {
+          settleActive({ ok: true, svg: data.svg, files });
+          return;
+        }
+        const error = failure(
+          'plantuml-render-failed',
+          typeof data.error === 'string' && data.error.length > 0 ? data.error : 'PlantUML rendering failed.',
+        );
+        // A failed render still reports every file it tried to read, so a missing
+        // local !include stays watched and creating it can refresh the diagram.
+        error.files = files;
+        settleActive({ ok: false, error });
+      }
+
+      function attachListener() {
+        if (state.listener !== null || typeof window === 'undefined') return;
+        state.listener = handleMessage;
+        window.addEventListener('message', handleMessage);
+      }
+
+      function detachListener() {
+        if (state.listener === null || typeof window === 'undefined') return;
+        window.removeEventListener('message', state.listener);
+        state.listener = null;
+      }
+
+      /**
+       * Drop the current frame and fail everything waiting on it so the next job
+       * boots a fresh engine.
+       * @param {string} message - printable failure.
+       */
+      function resetFrame(message) {
+        clearBootTimer();
+        const frame = state.frame;
+        state.frame = null;
+        state.ready = false;
+        if (frame !== null) frame.remove();
+        settleWaiters(failure('plantuml-unavailable', message));
+        if (state.active !== null) {
+          settleActive({ ok: false, error: failure('plantuml-unavailable', message) });
+        }
+      }
+
+      function createFrame() {
+        if (typeof document === 'undefined') {
+          throw failure('plantuml-unavailable', 'The PlantUML renderer cannot be created without a document.');
+        }
+        attachListener();
+        const frame = document.createElement('iframe');
+        frame.setAttribute('data-dsh-asciidoc-plantuml', '');
+        frame.setAttribute('aria-hidden', 'true');
+        frame.setAttribute('tabindex', '-1');
+        frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;';
+        frame.src = PLANTUML_RENDERER_PATH;
+        state.frame = frame;
+        state.ready = false;
+        state.bootTimer = setTimeout(() => {
+          if (state.frame === frame && !state.ready) {
+            resetFrame('The PlantUML renderer did not start in time.');
+          }
+        }, PLANTUML_BOOT_TIMEOUT_MS);
+        const parent = document.body || document.documentElement;
+        if (parent === null) {
+          throw failure('plantuml-unavailable', 'The page has no container for the PlantUML renderer.');
+        }
+        parent.appendChild(frame);
+      }
+
+      /** @returns {Promise<void>} resolves once the renderer frame is ready. */
+      function ensureFrame() {
+        if (state.ready && state.frame !== null) return Promise.resolve();
+        if (typeof document === 'undefined' || typeof window === 'undefined') {
+          return Promise.reject(failure('plantuml-unavailable', 'The PlantUML renderer is unavailable.'));
+        }
+        const wait = new Promise((resolve, reject) => {
+          state.waiters.push({ resolve, reject });
+        });
+        if (state.frame === null) {
+          try {
+            createFrame();
+          } catch (error) {
+            resetFrame(error instanceof Error ? error.message : 'The PlantUML renderer failed to start.');
+          }
+        }
+        return wait;
+      }
+
+      /** Dispatch queued renders one at a time. */
+      function pump() {
+        if (state.pumping) return;
+        state.pumping = true;
+        (async () => {
+          try {
+            while (state.queue.length > 0) {
+              const job = state.queue.shift();
+              if (job.cancelled) continue;
+              try {
+                await ensureFrame();
+              } catch (error) {
+                finishJob(job, false, error);
+                continue;
+              }
+              if (job.cancelled) continue;
+              state.active = job;
+              job.timer = setTimeout(() => {
+                if (state.active === job) resetFrame('The PlantUML render timed out.');
+              }, PLANTUML_RENDER_TIMEOUT_MS);
+              job.result.promise.then((outcome) => {
+                if (outcome.ok) finishJob(job, true, { svg: outcome.svg, files: outcome.files });
+                else finishJob(job, false, outcome.error);
+              });
+              try {
+                state.frame.contentWindow.postMessage({
+                  type: 'dsh-plantuml-render',
+                  id: job.id,
+                  source: job.source,
+                  dark: job.dark,
+                  sessionId: job.sessionId,
+                  basePath: job.basePath,
+                }, window.location.origin);
+              } catch (error) {
+                resetFrame('The PlantUML renderer could not be reached.');
+              }
+              await job.result.promise;
+            }
+          } finally {
+            state.pumping = false;
+            if (state.queue.length > 0) pump();
+          }
+        })();
+      }
+
+      /**
+       * Render one PlantUML source.
+       * @param {{ source: string, dark?: boolean, sessionId?: string, basePath?: string, signal?: AbortSignal }} input - render input.
+       * @returns {Promise<{ svg: string, files: Array<{ path: string, version: string }> }>} the SVG and read files.
+       */
+      function render(input) {
+        return new Promise((resolve, reject) => {
+          const signal = input.signal;
+          state.seq += 1;
+          const job = {
+            id: 'puml-' + state.seq,
+            source: typeof input.source === 'string' ? input.source : '',
+            dark: input.dark === true,
+            sessionId: typeof input.sessionId === 'string' ? input.sessionId : '',
+            basePath: typeof input.basePath === 'string' ? input.basePath : '',
+            cancelled: false,
+            public: deferred(),
+            result: deferred(),
+            timer: null,
+            cleanup: null,
+          };
+          if (signal !== undefined && signal !== null) {
+            if (signal.aborted) {
+              reject(abortFailure());
+              return;
+            }
+            if (typeof signal.addEventListener === 'function') {
+              const onAbort = () => {
+                if (job.cancelled) return;
+                job.cancelled = true;
+                finishJob(job, false, abortFailure());
+              };
+              signal.addEventListener('abort', onAbort, { once: true });
+              job.cleanup = () => {
+                if (typeof signal.removeEventListener === 'function') signal.removeEventListener('abort', onAbort);
+              };
+            }
+          }
+          job.public.promise.then(resolve, reject);
+          state.queue.push(job);
+          pump();
+        });
+      }
+
+      /** Remove the hidden frame and fail every pending render. The service can be reused. */
+      function dispose() {
+        detachListener();
+        clearBootTimer();
+        state.ready = false;
+        const frame = state.frame;
+        state.frame = null;
+        if (frame !== null) frame.remove();
+        const gone = failure('plantuml-unavailable', 'The PlantUML renderer was disposed.');
+        const pending = state.queue.splice(0);
+        for (let index = 0; index < pending.length; index += 1) {
+          pending[index].cancelled = true;
+          finishJob(pending[index], false, gone);
+        }
+        if (state.active !== null) {
+          settleActive({ ok: false, error: gone });
+        }
+        settleWaiters(gone);
+      }
+
+      return { render, dispose };
+    }
+
+    const plantUmlRenderer = createPlantUmlRenderer();
+
+    /**
+     * Successful diagram HTML shared across conversions. The live editor
+     * recreates its include context after every debounce, so a per-conversion
+     * cache would rerun every PlantUML diagram while the user types. Each entry
+     * also keeps the PlantUML files it read, because a cache hit must keep their
+     * watchers registered. Entries are FIFO-bounded because SVG data URLs can be
+     * large.
+     * @type {Map<string, { html: string, files: Array<{ path: string, version: string }> }>}
+     */
+    const plantUmlHtmlCache = new Map();
+    /** Maximum diagram entries kept across conversions. */
+    const PLANTUML_CACHE_MAX_ENTRIES = 64;
+    /** Maximum total cached HTML length; one oversized entry is still kept for the next render. */
+    const PLANTUML_CACHE_MAX_CHARS = 16 * 1024 * 1024;
+
+    /** Drop cached diagrams after a watched dependency changed; locale and theme use distinct keys. */
+    function clearPlantUmlHtmlCache() {
+      plantUmlHtmlCache.clear();
+    }
+
+    /**
+     * Store one rendered diagram and evict the oldest entries past either bound.
+     * A hit is moved to the end so the most recently used diagrams survive.
+     * @param {Map<string, { html: string, files: Array<{ path: string, version: string }> }>} cache - diagram HTML cache.
+     * @param {string} key - cache key.
+     * @param {{ html: string, files: Array<{ path: string, version: string }> }} entry - rendered diagram and read files.
+     */
+    function rememberPlantUmlHtml(cache, key, entry) {
+      if (cache.has(key)) cache.delete(key);
+      cache.set(key, entry);
+      let chars = 0;
+      for (const value of cache.values()) {
+        if (value !== null && value !== undefined && typeof value.html === 'string') chars += value.html.length;
+      }
+      while (cache.size > 1 && (cache.size > PLANTUML_CACHE_MAX_ENTRIES || chars > PLANTUML_CACHE_MAX_CHARS)) {
+        const oldest = cache.keys().next().value;
+        const value = cache.get(oldest);
+        cache.delete(oldest);
+        if (value !== null && value !== undefined && typeof value.html === 'string') chars -= value.html.length;
+      }
     }
 
     /** Host route the editor saves through; keep in sync with index.js. */
@@ -29056,14 +32171,262 @@ return {
     }
 
     /**
-     * Create per-conversion include state.
+     * Throw when the conversion was cancelled. Processors are awaited by
+     * Asciidoctor, so an abort must surface as a rejection instead of returning
+     * stale HTML.
+     * @param {AbortSignal | undefined} signal - conversion cancellation.
+     */
+    function throwIfAborted(signal) {
+      if (signal !== undefined && signal !== null && signal.aborted) {
+        const error = new Error('The PlantUML conversion was cancelled.');
+        error.name = 'AbortError';
+        error.code = 'aborted';
+        throw error;
+      }
+    }
+
+    /**
+     * Encode SVG text for an `<img>` data URL. Base64 keeps PlantUML's many
+     * quotes and angle brackets compact; the text fallback covers environments
+     * without btoa.
+     * @param {string} svg - SVG document text.
+     * @returns {string} a data URL.
+     */
+    function plantUmlImageUrl(svg) {
+      if (typeof btoa === 'function' && typeof TextEncoder !== 'undefined') {
+        const bytes = new TextEncoder().encode(svg);
+        let binary = '';
+        const chunk = 0x8000;
+        for (let offset = 0; offset < bytes.length; offset += chunk) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(offset, offset + chunk));
+        }
+        return 'data:image/svg+xml;base64,' + btoa(binary);
+      }
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    /**
+     * Wrap rendered SVG in the same image block the preview already styles.
+     * @param {object} context - conversion context with the locale lookup.
+     * @param {string} svg - SVG document text.
+     * @returns {string} the image block HTML.
+     */
+    function plantUmlImageHtml(context, svg) {
+      return '<div class="imageblock plantuml-diagram"><div class="content"><img src="'
+        + escapeHtmlAttribute(plantUmlImageUrl(svg))
+        + '" alt="' + escapeHtmlAttribute(context.t('plantumlAlt'))
+        + '" loading="lazy" decoding="async"></div></div>';
+    }
+
+    /**
+     * @param {string} message - localized diagnostic.
+     * @returns {string} an inline diagram error block.
+     */
+    function plantUmlErrorHtml(message) {
+      return '<div class="plantuml-error" role="note">' + escapeHtmlText(message) + '</div>';
+    }
+
+    /**
+     * Resolve the real file that owns the current reader position. Included
+     * AsciiDoc files use a virtual reader path that the include context maps
+     * back to the resolved workspace file.
+     * @param {object} context - include context.
+     * @param {string | null | undefined} file - reader file, or null for the main document.
+     * @returns {string} absolute path used as the PlantUML base.
+     */
+    function sourceFileFor(context, file) {
+      if (typeof file === 'string' && file.length > 0) return context.realPaths.get(file) || file;
+      return context.mainPath;
+    }
+
+    /**
+     * Read one PlantUML source through the Host route.
+     * @param {object} context - conversion context.
+     * @param {string} from - absolute path of the including AsciiDoc/PlantUML file.
+     * @param {string} target - source target as written.
+     * @returns {Promise<{ path: string, version: string, text: string }>} source content.
+     */
+    async function fetchPlantUmlSource(context, from, target) {
+      const response = await fetch(PLANTUML_SOURCE_PATH, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ sessionId: context.sessionId, from, target }),
+        signal: context.signal,
+        credentials: 'same-origin',
+      });
+      let data = null;
+      try {
+        data = await response.json();
+      } catch (error) {
+        data = null;
+      }
+      if (!response.ok) {
+        const failure = new Error(
+          data !== null && typeof data === 'object' && typeof data.message === 'string'
+            ? data.message
+            : 'The PlantUML source read failed (' + response.status + ').',
+        );
+        failure.code = data !== null && typeof data === 'object' && typeof data.code === 'string'
+          ? data.code
+          : 'http-' + response.status;
+        failure.status = response.status;
+        if (data !== null && typeof data === 'object') {
+          if (typeof data.path === 'string' && data.path.length > 0) failure.path = data.path;
+          if (typeof data.version === 'string') failure.version = data.version;
+        }
+        throw failure;
+      }
+      if (data === null || typeof data !== 'object' || data.ok !== true
+        || typeof data.path !== 'string' || typeof data.text !== 'string') {
+        throw new Error('The PlantUML source read returned no content.');
+      }
+      return {
+        path: data.path,
+        version: typeof data.version === 'string' ? data.version : '',
+        text: data.text,
+      };
+    }
+
+    /**
+     * Map a PlantUML source read failure to localized wording.
+     * @param {object} context - conversion context.
+     * @param {string} target - target as written.
+     * @param {unknown} error - thrown failure.
+     * @returns {string} the diagnostic for the diagram placeholder.
+     */
+    function plantUmlSourceFailure(context, target, error) {
+      const code = error !== null && error !== undefined && typeof error === 'object' && typeof error.code === 'string'
+        ? error.code
+        : '';
+      if (code === 'not-found') return context.t('plantumlMissing', { target });
+      if (code === 'outside-workspace') return context.t('plantumlOutside', { target });
+      if (code === 'unsupported-file') return context.t('plantumlUnsupported', { target });
+      if (code === 'too-large') return context.t('plantumlTooLarge', { target });
+      if (code === 'unsupported-target') return context.t('plantumlRemote', { target });
+      return context.t('plantumlReadFailed', { target, message: messageOf(error) });
+    }
+
+    /**
+     * Record one file the conversion should keep watched, including a missing
+     * one whose current state is represented by the empty version token.
+     * @param {object} context - conversion context.
+     * @param {unknown} path - resolved path reported by the Host.
+     * @param {unknown} version - current version, when known.
+     */
+    function watchFile(context, path, version) {
+      if (typeof path !== 'string' || path.length === 0) return;
+      context.files.set(path, typeof version === 'string' ? version : '');
+    }
+
+    /**
+     * Normalize the watched files carried by a renderer result or failure object.
+     * @param {unknown} files - candidate `{ path, version }` array.
+     * @returns {Array<{ path: string, version: string }>} normalized watched files.
+     */
+    function watchedFileList(files) {
+      const out = [];
+      if (!Array.isArray(files)) return out;
+      for (const file of files) {
+        if (file !== null && file !== undefined && typeof file === 'object'
+          && typeof file.path === 'string' && file.path.length > 0) {
+          out.push({ path: file.path, version: typeof file.version === 'string' ? file.version : '' });
+        }
+      }
+      return out;
+    }
+
+    /**
+     * Record the watched files carried by a renderer result or failure object.
+     * @param {object} context - conversion context.
+     * @param {unknown} files - candidate `{ path, version }` array.
+     */
+    function watchFileList(context, files) {
+      for (const file of watchedFileList(files)) watchFile(context, file.path, file.version);
+    }
+
+    /**
+     * Keep a failed include or PlantUML source on the watch list when the Host
+     * could still name its resolved target. A later creation or replacement then
+     * triggers another conversion instead of leaving a stale placeholder.
+     * @param {object} context - conversion context.
+     * @param {unknown} error - thrown Host failure.
+     */
+    function watchFailedFile(context, error) {
+      if (error === null || error === undefined || typeof error !== 'object') return;
+      watchFile(context, error.path, typeof error.version === 'string' ? error.version : '');
+    }
+
+    /**
+     * Render one diagram through the per-conversion renderer (normally the
+     * hidden iframe, or a test double) and return the finished block HTML.
+     * Successful source/theme/base entries are reused across conversions while
+     * the shared cache survives, and identical diagrams deduplicate inside one
+     * conversion too. Failures are not cached because a missing local include can
+     * appear at any time.
+     * @param {object} context - conversion context.
+     * @param {string} source - PlantUML source.
+     * @param {string} basePath - absolute path local `!include` paths resolve from.
+     * @returns {Promise<string>} the image or error block HTML.
+     */
+    async function renderPlantUmlDiagram(context, source, basePath) {
+      throwIfAborted(context.signal);
+      const text = typeof source === 'string' ? source : '';
+      if (text.trim().length === 0) return plantUmlErrorHtml(context.t('plantumlNoSource'));
+      const cacheKey = [
+        context.sessionId,
+        context.dark ? 'dark' : 'light',
+        context.t('plantumlAlt'),
+        basePath,
+        text,
+      ].join('\n');
+      const cached = context.plantumlCache.get(cacheKey);
+      if (cached !== undefined && cached !== null && typeof cached.html === 'string') {
+        // A cache hit skips the renderer, so re-register the files the original
+        // render read or their watchers would silently disappear.
+        for (const file of Array.isArray(cached.files) ? cached.files : []) {
+          watchFile(context, file.path, file.version);
+        }
+        rememberPlantUmlHtml(context.plantumlCache, cacheKey, cached);
+        return cached.html;
+      }
+      let html;
+      let cacheEntry = null;
+      try {
+        const result = await context.plantumlRenderer({
+          source: text,
+          dark: context.dark === true,
+          sessionId: context.sessionId,
+          basePath,
+          signal: context.signal,
+        });
+        throwIfAborted(context.signal);
+        const readFiles = watchedFileList(result !== null && typeof result === 'object' ? result.files : undefined);
+        for (const file of readFiles) watchFile(context, file.path, file.version);
+        if (result === null || typeof result !== 'object' || typeof result.svg !== 'string' || result.svg.length === 0) {
+          throw new Error(context.t('plantumlUnavailable'));
+        }
+        html = plantUmlImageHtml(context, result.svg);
+        cacheEntry = { html, files: readFiles };
+      } catch (error) {
+        if (context.signal !== undefined && context.signal !== null && context.signal.aborted) throw error;
+        watchFileList(context, error !== null && typeof error === 'object' ? error.files : undefined);
+        const message = messageOf(error) || context.t('plantumlUnavailable');
+        html = plantUmlErrorHtml(context.t('plantumlFailed', { message }));
+      }
+      if (cacheEntry !== null) rememberPlantUmlHtml(context.plantumlCache, cacheKey, cacheEntry);
+      return html;
+    }
+
+    /**
+     * Create per-conversion include and diagram state.
      * @param {string} sessionId - authorizing session.
      * @param {string} mainPath - absolute path of the main document.
      * @param {Function | undefined} t - locale lookup.
      * @param {AbortSignal | undefined} signal - cancellation.
-     * @returns {object} include context.
+     * @param {{ dark?: boolean, plantumlRenderer?: Function, plantumlCache?: Map<string, object> } | undefined} options - theme, renderer, and cache overrides.
+     * @returns {object} conversion context.
      */
-    function createIncludeContext(sessionId, mainPath, t, signal) {
+    function createIncludeContext(sessionId, mainPath, t, signal, options) {
       const fallback = (key, params) => {
         let text = EN[key] || key;
         if (params !== undefined && params !== null) {
@@ -29073,6 +32436,10 @@ return {
         }
         return text;
       };
+      const settings = options !== null && options !== undefined && typeof options === 'object' ? options : {};
+      const renderer = typeof settings.plantumlRenderer === 'function'
+        ? settings.plantumlRenderer
+        : (input) => plantUmlRenderer.render(input);
       return {
         sessionId,
         mainPath,
@@ -29083,12 +32450,19 @@ return {
         realPaths: new Map(),
         nextInclude: 0,
         totalChars: 0,
+        dark: settings.dark === true,
+        plantumlRenderer: renderer,
+        plantumlCache: settings.plantumlCache !== null && settings.plantumlCache !== undefined
+          && typeof settings.plantumlCache.get === 'function' && typeof settings.plantumlCache.set === 'function'
+          ? settings.plantumlCache
+          : new Map(),
       };
     }
 
     /**
-     * Register the async include processor for one conversion.
-     * @param {object} context - include state.
+     * Register the async include, PlantUML block, and PlantUML block-macro
+     * processors for one conversion.
+     * @param {object} context - conversion state.
      * @returns {object} Asciidoctor extension registry.
      */
     function createIncludeRegistry(context) {
@@ -29097,6 +32471,64 @@ return {
           this.handles(() => true);
           this.process(async (doc, reader, target, attributes) => {
             await processInclude(reader, target, attributes, context);
+          });
+        });
+
+        // [plantuml, target, format] with ---- / .... / -- delimiters.
+        this.block(function () {
+          this.named('plantuml');
+          this.onContext('listing', 'literal', 'open');
+          this.positionalAttributes('target', 'format');
+          this.process(async function (parent, reader, attributes) {
+            const source = await reader.read();
+            throwIfAborted(context.signal);
+            const basePath = sourceFileFor(context, reader.file);
+            const html = await renderPlantUmlDiagram(context, source, basePath);
+            return this.createBlock(parent, 'pass', html);
+          });
+        });
+
+        // plantuml::diagram.puml[format=svg]
+        this.blockMacro(function () {
+          this.named('plantuml');
+          this.process(async function (parent, target, attributes) {
+            const cleanTarget = String(target).replace(/`/g, "'").replace(/\r?\n/g, ' ');
+            if (cleanTarget.length === 0) {
+              return this.createBlock(parent, 'pass', plantUmlErrorHtml(context.t('plantumlNoSource')));
+            }
+            if (/^[a-z][a-z0-9+.-]*:\/\//i.test(target) || /^data:/i.test(target)) {
+              return this.createBlock(
+                parent,
+                'pass',
+                plantUmlErrorHtml(context.t('plantumlRemote', { target: cleanTarget })),
+              );
+            }
+            // At parse time the current reader cursor is the block macro line,
+            // even when an AsciiDoc include put that line into a virtual file.
+            const current = parent !== null && parent !== undefined && parent.document !== undefined
+              ? parent.document.reader
+              : null;
+            const readerFile = current !== null && current !== undefined
+              && typeof current.file === 'string' && current.file.length > 0
+              ? current.file
+              : null;
+            const from = sourceFileFor(context, readerFile);
+            let loaded;
+            try {
+              loaded = await fetchPlantUmlSource(context, from, target);
+            } catch (error) {
+              if (context.signal !== undefined && context.signal !== null && context.signal.aborted) throw error;
+              watchFailedFile(context, error);
+              return this.createBlock(
+                parent,
+                'pass',
+                plantUmlErrorHtml(plantUmlSourceFailure(context, cleanTarget, error)),
+              );
+            }
+            throwIfAborted(context.signal);
+            watchFile(context, loaded.path, loaded.version);
+            const html = await renderPlantUmlDiagram(context, loaded.text, loaded.path);
+            return this.createBlock(parent, 'pass', html);
           });
         });
       });
@@ -29133,6 +32565,10 @@ return {
           ? data.code
           : 'http-' + response.status;
         failure.status = response.status;
+        if (data !== null && typeof data === 'object') {
+          if (typeof data.path === 'string' && data.path.length > 0) failure.path = data.path;
+          if (typeof data.version === 'string') failure.version = data.version;
+        }
         throw failure;
       }
       if (data === null || typeof data !== 'object' || data.ok !== true
@@ -29198,6 +32634,7 @@ return {
         result = await fetchInclude(context, from, target);
       } catch (error) {
         if (context.signal !== undefined && context.signal !== null && context.signal.aborted) throw error;
+        watchFailedFile(context, error);
         const code = error !== null && typeof error === 'object' && typeof error.code === 'string'
           ? error.code
           : '';
@@ -29279,7 +32716,7 @@ return {
      * Convert AsciiDoc source to HTML with the vendored core.
      * @param {string} text - source text.
      * @param {boolean} withSourceMap - annotate blocks with `data-source-line`.
-     * @param {{ sessionId: string, mainPath: string, t: Function, signal?: AbortSignal } | null} include - include context.
+     * @param {{ sessionId: string, mainPath: string, t: Function, signal?: AbortSignal, dark?: boolean, plantumlRenderer?: Function, plantumlCache?: Map<string, object> } | null} include - include context.
      * @returns {Promise<{ html: string, includeFiles: Array<{ path: string, version: string }>, includeRoots: Record<string, number> }>} result.
      */
     async function convertSource(text, withSourceMap, include) {
@@ -29292,7 +32729,11 @@ return {
       if (include !== null && include !== undefined
         && typeof include.sessionId === 'string' && include.sessionId.length > 0
         && typeof include.mainPath === 'string' && include.mainPath.length > 0) {
-        context = createIncludeContext(include.sessionId, include.mainPath, include.t, include.signal);
+        context = createIncludeContext(include.sessionId, include.mainPath, include.t, include.signal, {
+          dark: include.dark === true,
+          plantumlRenderer: include.plantumlRenderer,
+          plantumlCache: include.plantumlCache,
+        });
         options.extension_registry = createIncludeRegistry(context);
       }
       const html = await AsciidoctorCore.convert(text, options);
@@ -29312,10 +32753,11 @@ return {
      * @param {string | undefined} includeSession - session authorizing include reads.
      * @param {string | undefined} includeMain - absolute path of the main document.
      * @param {Function | undefined} includeT - locale lookup for include diagnostics.
-     * @param {number} includeRevision - changes when an included file version changes.
+     * @param {number} includeRevision - changes when an included or PlantUML source file version changes.
+     * @param {boolean} dark - whether the active DSH theme is dark.
      * @returns {{ html: string, error: Error | null, source: string | null, includeFiles: Array<{ path: string, version: string }>, includeRoots: Record<string, number>, pending: boolean }} state.
      */
-    function useConvertedHtml(text, enabled, delayMs, withSourceMap, includeSession, includeMain, includeT, includeRevision) {
+    function useConvertedHtml(text, enabled, delayMs, withSourceMap, includeSession, includeMain, includeT, includeRevision, dark) {
       const [state, setState] = React.useState({
         html: '',
         error: null,
@@ -29335,7 +32777,14 @@ return {
           }
           const include = typeof includeSession === 'string' && includeSession.length > 0
             && typeof includeMain === 'string' && includeMain.length > 0
-            ? { sessionId: includeSession, mainPath: includeMain, t: includeT, signal: controller.signal }
+            ? {
+              sessionId: includeSession,
+              mainPath: includeMain,
+              t: includeT,
+              signal: controller.signal,
+              dark: dark === true,
+              plantumlCache: plantUmlHtmlCache,
+            }
             : null;
           convertSource(text, withSourceMap, include).then(
             (result) => {
@@ -29363,7 +32812,7 @@ return {
           if (timer !== null) clearTimeout(timer);
           controller.abort();
         };
-      }, [text, enabled, delayMs, withSourceMap, includeSession, includeMain, includeT, includeRevision]);
+      }, [text, enabled, delayMs, withSourceMap, includeSession, includeMain, includeT, includeRevision, dark]);
       return {
         ...state,
         pending: state.source !== text,
@@ -29406,7 +32855,10 @@ return {
           for (let index = 0; index < composed.length; index += 1) {
             const node = composed[index];
             if (node === null || typeof node !== 'object') continue;
-            if (anchor === null && node.tagName === 'A') anchor = node;
+            if (anchor === null && typeof node.getAttribute === 'function'
+              && typeof node.localName === 'string' && node.localName.toLowerCase() === 'a') {
+              anchor = node;
+            }
             if (annotated === null && typeof node.getAttribute === 'function') {
               const sourceLine = node.getAttribute('data-source-line');
               if (sourceLine !== null) annotated = node;
@@ -29475,7 +32927,7 @@ return {
           article.replaceChildren();
           return;
         }
-        article.replaceChildren(...Array.from(clean.childNodes));
+        article.replaceChildren(clean);
         decorate(article);
       }, [html]);
 
@@ -29483,29 +32935,57 @@ return {
     }
 
     /**
+     * Component-encode one file address segment, matching DSH's file-address
+     * grammar. A literal `#`, `?`, or `%` would otherwise truncate or corrupt
+     * the address before the resource provider parses it.
+     * @param {string} segment - one id or path segment.
+     * @returns {string} the encoded segment.
+     */
+    function encodeFileAddressSegment(segment) {
+      return encodeURIComponent(String(segment)).replace(/%3A/gi, ':');
+    }
+
+    /**
+     * Build the resource address of a file read through one session.
+     * @param {string} session - session id.
+     * @param {string} path - absolute or workspace-relative file path.
+     * @returns {string} the component-encoded `dsh-resource://file/session/...` address.
+     */
+    function sessionFileAddress(session, path) {
+      const normalized = String(path).replace(/\\/g, '/').replace(/^(?:\.\/)+/, '');
+      const encodedPath = normalized.split('/').map(encodeFileAddressSegment).join('/');
+      return 'dsh-resource://file/session/' + encodeFileAddressSegment(session) + '/' + encodedPath;
+    }
+
+    /**
      * Observe one included file's resource version so the preview re-renders when
-     * the file changes. Renders nothing.
+     * the file changes or disappears. A failed resource reports the empty state,
+     * which distinguishes deletion from its retained last version. Renders nothing.
      * @param {object} props - session, included file, the resource hook, and version callback.
      * @returns {null} no DOM.
      */
     function IncludeWatch({ session, file, useResource, onVersion }) {
-      const address = 'dsh-resource://file/session/' + session + '/' + file.path;
+      const address = sessionFileAddress(session, file.path);
       const meta = useResource(address);
       const value = meta !== null && meta !== undefined ? meta.value : undefined;
-      const version = value !== undefined && value !== null && typeof value.version === 'string'
-        ? value.version
-        : '';
+      const failure = meta !== null && meta !== undefined ? meta.failure : undefined;
+      const live = failure === undefined || failure === null
+        ? value !== undefined && value !== null && typeof value.version === 'string' && value.version.length > 0
+        : false;
+      // null means the first frame has not arrived yet; '' means the resource is
+      // currently unavailable (missing, failed stat, or outside its provider).
+      const version = failure !== undefined && failure !== null ? '' : (live ? value.version : null);
       const onVersionRef = React.useRef(onVersion);
       onVersionRef.current = onVersion;
       React.useEffect(() => {
-        if (version.length === 0) return;
+        if (version === null) return;
         onVersionRef.current(file.path, version);
       }, [file.path, version]);
       return null;
     }
 
     /**
-     * Watch every file an include expansion read.
+     * Watch every file an include expansion read or tried to read.
      * @param {object} props - session, included files, the resource hook, and version callback.
      * @returns {React.ReactElement | null} hidden watchers.
      */
@@ -29526,7 +33006,7 @@ return {
      * @param {object} props - accumulated source text, the locale `t`, and the file resource identity.
      * @returns {React.ReactElement} the preview wrapper.
      */
-    function ReadOnlyDocument({ text, t, sessionId, resourceAddress, useResource }) {
+    function ReadOnlyDocument({ text, t, sessionId, resourceAddress, useResource, dark }) {
       const meta = useResource(resourceAddress);
       const value = meta !== null && meta !== undefined ? meta.value : undefined;
       const mainPath = value !== undefined && value !== null && typeof value.absolutePath === 'string'
@@ -29544,6 +33024,7 @@ return {
         mainPath,
         t,
         includeRevision,
+        dark === true,
       );
       React.useEffect(() => {
         for (const file of rendered.includeFiles) knownIncludes.current.set(file.path, file.version);
@@ -29551,6 +33032,7 @@ return {
       const onIncludeVersion = React.useCallback((path, version) => {
         if (knownIncludes.current.get(path) === version) return;
         knownIncludes.current.set(path, version);
+        clearPlantUmlHtmlCache();
         setIncludeRevision((current) => current + 1);
       }, []);
       const hasText = text.trim().length > 0;
@@ -29672,6 +33154,52 @@ return {
     }
 
     /**
+     * Whether the current DSH theme resolves to the dark palette.
+     * @returns {boolean} true in dark mode.
+     */
+    function readDarkTheme() {
+      const theme = runtimeCtx !== null && typeof runtimeCtx === 'object' ? runtimeCtx.theme : undefined;
+      if (theme !== undefined && theme !== null && typeof theme.getTheme === 'function') {
+        try {
+          const snapshot = theme.getTheme();
+          if (snapshot !== null && snapshot !== undefined
+            && snapshot.active !== null && snapshot.active !== undefined
+            && typeof snapshot.active.colorScheme === 'string') {
+            return snapshot.active.colorScheme === 'dark';
+          }
+        } catch (error) {
+          // Fall through to the document marker.
+        }
+      }
+      return typeof document !== 'undefined' && document.body !== null
+        && typeof document.body.hasAttribute === 'function'
+        && document.body.hasAttribute('data-ds-dark-theme');
+    }
+
+    /**
+     * Subscribe a preview component to the DSH theme color scheme so PlantUML
+     * diagrams re-render when the palette switches.
+     * @returns {boolean} true in dark mode.
+     */
+    function useDarkTheme() {
+      const [dark, setDark] = React.useState(readDarkTheme);
+      React.useEffect(() => {
+        const ctx = runtimeCtx;
+        if (ctx === null || ctx === undefined || typeof ctx.on !== 'function') {
+          setDark(readDarkTheme());
+          return undefined;
+        }
+        const update = () => setDark(readDarkTheme());
+        const dispose = ctx.on('theme/change', update);
+        update();
+        return () => {
+          if (typeof dispose === 'function') dispose();
+        };
+      }, []);
+      return dark;
+    }
+
+    /**
      * Read a whole file through the workspace Remote as exact UTF-8 text.
      *
      * Complete bytes, not pages: the paged text reader joins lines with `\n`
@@ -29745,6 +33273,10 @@ return {
           ? data.code
           : 'http-' + response.status;
         failure.status = response.status;
+        if (data !== null && typeof data === 'object') {
+          if (typeof data.path === 'string' && data.path.length > 0) failure.path = data.path;
+          if (typeof data.version === 'string') failure.version = data.version;
+        }
         throw failure;
       }
       return data !== null && typeof data === 'object' ? data : { version: '' };
@@ -29970,7 +33502,7 @@ return {
      * @returns {React.ReactElement} the editor surface.
      */
     function AsciiDocEditor(props) {
-      const { tab, edit, sessionId, resourceAddress, useResource, t } = props;
+      const { tab, edit, sessionId, resourceAddress, useResource, t, dark } = props;
       const meta = useResource(resourceAddress);
       const value = meta !== null && meta !== undefined ? meta.value : undefined;
       const absolutePath = value !== undefined && value !== null && typeof value.absolutePath === 'string'
@@ -29978,6 +33510,12 @@ return {
         : undefined;
       const observedVersion = value !== undefined && value !== null && typeof value.version === 'string'
         ? value.version
+        : undefined;
+      // The workspace provider reports the complete file size when the backend
+      // knows it. Refuse an oversize edit before downloading the bytes; the
+      // read result still checks the size as a fallback for providers without it.
+      const declaredBytes = value !== undefined && value !== null && typeof value.bytes === 'number'
+        ? value.bytes
         : undefined;
       const session = sessionOfAddress(resourceAddress) || sessionId;
       const [mode, setMode] = React.useState('split');
@@ -30004,6 +33542,7 @@ return {
         mainPath,
         t,
         includeRevision,
+        dark === true,
       );
       React.useEffect(() => {
         for (const file of converted.includeFiles) knownIncludes.current.set(file.path, file.version);
@@ -30011,6 +33550,7 @@ return {
       const onIncludeVersion = React.useCallback((path, version) => {
         if (knownIncludes.current.get(path) === version) return;
         knownIncludes.current.set(path, version);
+        clearPlantUmlHtmlCache();
         setIncludeRevision((current) => current + 1);
       }, []);
       const lineCount = React.useMemo(
@@ -30021,6 +33561,15 @@ return {
       // Read the whole file when the action enters edit mode.
       React.useEffect(() => {
         if (edit.phase !== 'loading' || absolutePath === undefined) return undefined;
+        if (declaredBytes !== undefined && declaredBytes > MAX_EDIT_BYTES) {
+          updateEdit(tab.id, {
+            phase: 'error',
+            saving: false,
+            error: t('tooLarge'),
+            errorKind: 'load',
+          });
+          return undefined;
+        }
         const controller = new AbortController();
         readWholeFile(session, absolutePath, controller.signal).then(
           (result) => {
@@ -30059,7 +33608,7 @@ return {
           },
         );
         return () => controller.abort();
-      }, [edit.phase, absolutePath, session, sessionId, tab.id]);
+      }, [edit.phase, absolutePath, session, sessionId, tab.id, declaredBytes]);
 
       // If the file metadata never arrives, do not leave the pane on "Reading…".
       React.useEffect(() => {
@@ -30143,6 +33692,9 @@ return {
       const save = React.useCallback(async (force) => {
         const current = editStateOf(tab.id);
         if (current.phase !== 'ready' || current.saving || current.path.length === 0) return;
+        // The Save button is disabled while clean, but Ctrl+S reaches this path
+        // directly; do not rewrite the file and churn its version for no change.
+        if (force !== true && !current.dirty) return;
         updateEdit(tab.id, { saving: true });
         const controller = new AbortController();
         saveAbort.current = controller;
@@ -30505,6 +34057,7 @@ return {
       const text = props.content !== undefined && props.content.kind === 'text' ? props.content.text : '';
       const { tab } = props.useTabInfo();
       const edit = useEditState(tab.id);
+      const dark = useDarkTheme();
 
       // Clear the draft when the tab itself is disposed, not on a tab switch.
       React.useEffect(() => {
@@ -30532,6 +34085,7 @@ return {
             resourceAddress: props.resourceAddress,
             useResource: props.useResource,
             t,
+            dark,
           })
           : h(ReadOnlyDocument, {
             text,
@@ -30539,6 +34093,7 @@ return {
             sessionId: props.sessionId,
             resourceAddress: props.resourceAddress,
             useResource: props.useResource,
+            dark,
           }),
       );
     }
@@ -30580,13 +34135,22 @@ return {
         )),
         'asciidoc-preview: edit action',
       );
+      ctx.effect(
+        () => () => {
+          plantUmlRenderer.dispose();
+          clearPlantUmlHtmlCache();
+        },
+        'asciidoc-preview: PlantUML renderer',
+      );
     }
 
     return {
-      inject: ['slots', 'locale', 'documentPreviews', 'remote', 'remote.workspaceFiles'],
+      inject: ['slots', 'locale', 'documentPreviews', 'remote', 'remote.workspaceFiles', 'theme'],
       apply,
       __test: {
         convertSource,
+        sanitize,
+        sessionFileAddress,
         parseIncludeFilters,
         splitIncludeLines,
         filterLinesByLinenos,

@@ -1,0 +1,32 @@
+= PlantUML: диаграмма прямо в документе
+
+Этот документ показывает, как вставить диаграмму PlantUML непосредственно в текст AsciiDoc, без отдельного файла.
+
+Исходник диаграммы ниже совпадает с файлом `plantuml-demo.puml`, но встроен в документ напрямую.
+
+[plantuml, plantuml-inline, svg]
+----
+@startuml
+title Предпросмотр документа AsciiDoc
+
+autonumber
+
+actor "Пользователь" as User
+participant "AsciiDoc Preview" as Preview
+participant "Asciidoctor" as Asciidoctor
+database "Файл .adoc" as File
+
+User -> Preview: Открывает документ
+Preview -> File: Читает исходник
+File --> Preview: Текст AsciiDoc
+Preview -> Asciidoctor: Конвертирует в HTML
+Asciidoctor --> Preview: HTML
+Preview --> User: Показывает предпросмотр
+
+note over Preview: Файл перечитывается при сохранении
+@enduml
+----
+
+После блока диаграммы документ продолжается как обычно.
+
+NOTE: Диаграмма отрисовывается локально встроенным движком PlantUML; сервер и Java не нужны.

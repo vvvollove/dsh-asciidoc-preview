@@ -1,7 +1,7 @@
 {
   "name": "dsh-asciidoc-preview",
-  "version": "1.1.0",
-  "description": "Renders AsciiDoc files (.adoc, .asciidoc, .ad) in the DeepSeek Harness Web right Sidebar document preview, with includes, a split live editor, click-to-source, and sandboxed saving.",
+  "version": "1.2.0",
+  "description": "Renders AsciiDoc files (.adoc, .asciidoc, .ad) in the DeepSeek Harness Web right Sidebar document preview, with includes, local PlantUML diagrams, a split live editor, click-to-source, and sandboxed saving.",
   "license": "MIT",
   "author": "vvvollove",
   "homepage": "https://github.com/vvvollove/dsh-asciidoc-preview#readme",
@@ -17,6 +17,8 @@
     "dsh-plugin",
     "deepseek-harness",
     "asciidoc",
+    "plantuml",
+    "uml",
     "preview",
     "editor"
   ],
@@ -45,6 +47,7 @@
   "scripts": {
     "build": "node scripts/build-client.mjs",
     "test": "node scripts/smoke-test.mjs && node scripts/host-smoke-test.mjs",
+    "test:browser": "node scripts/plantuml-browser-test.mjs",
     "check": "npm run build && npm test"
   },
   "engines": {
