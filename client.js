@@ -28309,6 +28309,15 @@ return {
       modePreview: 'Preview',
       reloadDiscard: 'Reload from disk and discard your changes?',
       clickToSource: 'Click text to jump to its source line',
+      includeMissing: 'Include not found: `{target}`',
+      includeOutside: 'Include is outside the session workspace: `{target}`',
+      includeUnsupported: 'Only .adoc, .asciidoc, and .ad files can be included: `{target}`',
+      includeRemote: 'Remote includes are not supported: `{target}`',
+      includeCycle: 'Include cycle: `{target}`',
+      includeDepth: 'Include depth limit exceeded: `{target}`',
+      includeTooLarge: 'Include is too large: `{target}`',
+      includeEmpty: 'Include matched no lines: `{target}`',
+      includeFailed: 'Could not include `{target}`: {message}',
     };
     const RU = {
       viewer: 'AsciiDoc',
@@ -28345,6 +28354,15 @@ return {
       modePreview: 'Просмотр',
       reloadDiscard: 'Перечитать с диска и отменить изменения?',
       clickToSource: 'Клик по тексту — переход к строке исходника',
+      includeMissing: 'Не удалось включить файл: `{target}` не найден.',
+      includeOutside: 'Файл include вне рабочей области сессии: `{target}`.',
+      includeUnsupported: 'Включать можно только `.adoc`, `.asciidoc` и `.ad`: `{target}`.',
+      includeRemote: 'Удалённые include не поддерживаются: `{target}`.',
+      includeCycle: 'Циклический include: `{target}`.',
+      includeDepth: 'Превышена глубина вложенности include: `{target}`.',
+      includeTooLarge: 'Файл include слишком большой: `{target}`.',
+      includeEmpty: 'Include не выбрал ни одной строки: `{target}`.',
+      includeFailed: 'Не удалось включить `{target}`: {message}',
     };
     const ZH = {
       viewer: 'AsciiDoc',
@@ -28381,10 +28399,21 @@ return {
       modePreview: '预览',
       reloadDiscard: '从磁盘重新加载并放弃更改？',
       clickToSource: '点击文本跳转到源文件行',
+      includeMissing: '找不到要包含的文件：`{target}`',
+      includeOutside: '包含文件在会话工作区之外：`{target}`',
+      includeUnsupported: '只能包含 .adoc、.asciidoc 和 .ad 文件：`{target}`',
+      includeRemote: '不支持远程包含：`{target}`',
+      includeCycle: '包含循环：`{target}`',
+      includeDepth: '包含深度超出限制：`{target}`',
+      includeTooLarge: '包含文件过大：`{target}`',
+      includeEmpty: '包含未匹配任何行：`{target}`',
+      includeFailed: '无法包含 `{target}`：{message}',
     };
 
     // A fragment, not a standalone page: the preview pane already supplies the
-    // frame. Secure mode refuses includes and any file access from the source.
+    // frame. Secure mode refuses built-in includes and any file access from the
+    // source; the explicit include processor reads files only through the Host
+    // route and its workspace containment checks.
     const CONVERT_OPTIONS = {
       safe: 'secure',
       standalone: false,
@@ -28395,12 +28424,34 @@ return {
         nofooter: true,
       },
     };
+    /** Route the browser include processor posts to. Keep in sync with the Host. */
+    const INCLUDE_PATH = '/asciidoc-preview/include';
+    /** Deepest include nesting the browser will follow. */
+    const MAX_INCLUDE_DEPTH = 16;
+    /** Total included text ceiling across one conversion, in UTF-16 code units. */
+    const MAX_INCLUDE_TOTAL_CHARS = 8 * 1024 * 1024;
+    /** Asciidoctor tag marker directive. */
+    const INCLUDE_TAG_DIRECTIVE = /\b(?:tag|(e)nd)::(\S+?)\[\](?=$|[ \r])/m;
 
     /** First-tag shapes a source line can be attached to without changing output. */
     const SOURCE_TAGS = /^<(div|p|ul|ol|dl|dt|dd|table|thead|tbody|tr|td|th|pre|blockquote|figure|hr|h[1-6])\b/;
 
     /**
-     * Add a `data-source-line` attribute to a block's first opening tag.
+     * Escape one value for a double-quoted HTML attribute.
+     * @param {string} value - raw attribute value.
+     * @returns {string} the escaped value.
+     */
+    function escapeHtmlAttribute(value) {
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    /**
+     * Add `data-source-line` and, when known, `data-source-file` to a block's
+     * first opening tag.
      * @param {string} html - the converter output.
      * @param {object} node - the Asciidoctor node.
      * @returns {string} the annotated HTML.
@@ -28417,7 +28468,14 @@ return {
       const end = html.indexOf('>');
       if (end < 0) return html;
       if (html.slice(0, end + 1).includes('data-source-line=')) return html;
-      return html.slice(0, end) + ' data-source-line="' + line + '"' + html.slice(end);
+      const file = location !== null && location !== undefined && typeof location.getFile === 'function'
+        ? location.getFile()
+        : undefined;
+      let attributes = '';
+      if (typeof file === 'string' && file.length > 0) {
+        attributes += ' data-source-file="' + escapeHtmlAttribute(file) + '"';
+      }
+      return html.slice(0, end) + attributes + ' data-source-line="' + line + '"' + html.slice(end);
     }
 
     /**
@@ -28662,6 +28720,14 @@ return {
 .adoc .footnote, .adoc #footnotes { color: var(--dsw-alias-label-secondary); font: var(--dsw-font-markdown-small, 12px/20px var(--dsw-font-family, system-ui, sans-serif)); }
 .adoc #footnotes { margin-top: 2em; padding-top: 1em; border-top: 1px solid var(--dsw-alias-border-l2); }
 .adoc #footnotes .footnote > a { margin-right: 0.4em; }
+
+.adoc .include-missing {
+  padding: 8px 12px;
+  color: var(--dsw-alias-label-secondary);
+  border: 1px dashed currentColor;
+  border-radius: var(--dsw-radius-sm, 4px);
+  background: var(--dsw-alias-bg-layer-1, transparent);
+}
 `;
 
     /** Glyphs for Asciidoctor text-icon names, used by inline icon macros. */
@@ -28802,18 +28868,439 @@ return {
     let runtimeCtx = null;
 
     /**
+     * Split include content into lines without a trailing empty line.
+     * @param {string} content - include text.
+     * @returns {string[]} lines.
+     */
+    function splitIncludeLines(content) {
+      const lines = content.split('\n');
+      if (lines[lines.length - 1] === '') lines.pop();
+      return lines;
+    }
+
+    /**
+     * Ruby-style String#split without trailing empty fields.
+     * @param {string} value - text to split.
+     * @param {string} separator - separator.
+     * @returns {string[]} fields.
+     */
+    function rubySplit(value, separator) {
+      const fields = value.split(separator);
+      while (fields.length > 0 && fields[fields.length - 1] === '') fields.pop();
+      return fields;
+    }
+
+    /**
+     * Ruby-style String#to_i.
+     * @param {string} value - text.
+     * @returns {number} integer.
+     */
+    function includeToInt(value) {
+      const parsed = parseInt(value, 10);
+      return Number.isNaN(parsed) ? 0 : parsed;
+    }
+
+    /**
+     * Split an include attribute value on comma when present, else semicolon.
+     * @param {string} value - attribute value.
+     * @returns {string[]} values.
+     */
+    function splitIncludeDelimited(value) {
+      const text = String(value);
+      return text.includes(',') ? rubySplit(text, ',') : rubySplit(text, ';');
+    }
+
+    /**
+     * Parse the `lines`, `tag`, and `tags` include attributes the same way the
+     * built-in preprocessor does.
+     * @param {object} attributes - parsed include attributes.
+     * @returns {{ incLinenos: Array<number> | null, incTags: Record<string, boolean> | null }} filters.
+     */
+    function parseIncludeFilters(attributes) {
+      let incLinenos = null;
+      let incTags = null;
+      if ('lines' in attributes) {
+        incLinenos = [];
+        for (const entry of splitIncludeDelimited(attributes.lines)) {
+          if (entry.includes('..')) {
+            const separator = entry.indexOf('..');
+            const from = includeToInt(entry.slice(0, separator));
+            const toText = entry.slice(separator + 2);
+            const to = includeToInt(toText);
+            if (toText === '' || to < 0) incLinenos.push(from, Infinity);
+            else for (let line = from; line <= to; line += 1) incLinenos.push(line);
+          } else {
+            incLinenos.push(includeToInt(entry));
+          }
+        }
+        incLinenos = incLinenos.length > 0
+          ? [...new Set(incLinenos)].sort((a, b) => a - b)
+          : null;
+      } else if ('tag' in attributes) {
+        const tag = attributes.tag;
+        if (tag && tag !== '!') {
+          incTags = tag.startsWith('!') ? { [tag.slice(1)]: false } : { [tag]: true };
+        }
+      } else if ('tags' in attributes) {
+        incTags = Object.create(null);
+        for (const entry of splitIncludeDelimited(attributes.tags)) {
+          if (entry && entry !== '!') {
+            incTags[entry.startsWith('!') ? entry.slice(1) : entry] = !entry.startsWith('!');
+          }
+        }
+        if (Object.keys(incTags).length === 0) incTags = null;
+      }
+      return { incLinenos, incTags };
+    }
+
+    /**
+     * Port of the built-in `lines=...` include filter.
+     * @param {string[]} fileLines - included file lines.
+     * @param {Array<number>} incLinenos - sorted line selectors.
+     * @returns {{ incLines: string[], incOffset: number | null }} selection.
+     */
+    function filterLinesByLinenos(fileLines, incLinenos) {
+      const remaining = [...incLinenos];
+      const incLines = [];
+      let incOffset = null;
+      let selectRemaining = false;
+      for (let index = 0; index < fileLines.length; index += 1) {
+        const incLineno = index + 1;
+        const line = fileLines[index] + (index < fileLines.length - 1 ? '\n' : '');
+        if (selectRemaining || (remaining[0] === Infinity && (selectRemaining = true))) {
+          incOffset ??= incLineno;
+          incLines.push(line);
+        } else if (remaining[0] === incLineno) {
+          incOffset ??= incLineno;
+          incLines.push(line);
+          remaining.shift();
+          if (remaining.length === 0) break;
+        }
+      }
+      return { incLines, incOffset };
+    }
+
+    /**
+     * Port of the built-in `tag`/`tags` include filter.
+     * @param {string[]} fileLines - included file lines.
+     * @param {Record<string, boolean>} incTagsIn - tag selectors.
+     * @param {object} attributes - parsed include attributes, updated with `partial-option`.
+     * @returns {{ incLines: string[], incOffset: number | null }} selection.
+     */
+    function filterLinesByTags(fileLines, incTagsIn, attributes) {
+      const tags = { ...incTagsIn };
+      let select;
+      let baseSelect;
+      let wildcard;
+      if ('**' in tags) {
+        select = baseSelect = tags['**'];
+        delete tags['**'];
+        if ('*' in tags) {
+          wildcard = tags['*'];
+          delete tags['*'];
+        } else if (!select && Object.values(tags)[0] === false) {
+          wildcard = true;
+        }
+      } else if ('*' in tags) {
+        if (Object.keys(tags)[0] === '*') {
+          select = baseSelect = !(wildcard = tags['*']);
+        } else {
+          select = baseSelect = false;
+          wildcard = tags['*'];
+        }
+        delete tags['*'];
+      } else {
+        select = baseSelect = !Object.values(tags).includes(true);
+      }
+      const incLines = [];
+      let incOffset = null;
+      const tagStack = [];
+      const tagsSelected = new Set();
+      let activeTag = null;
+      for (let index = 0; index < fileLines.length; index += 1) {
+        const incLineno = index + 1;
+        const line = fileLines[index] + (index < fileLines.length - 1 ? '\n' : '');
+        if (line.includes('::') && line.includes('[]')) {
+          const match = INCLUDE_TAG_DIRECTIVE.exec(line);
+          if (match) {
+            const [, isEnd, thisTag] = match;
+            if (isEnd) {
+              if (thisTag === activeTag) {
+                tagStack.pop();
+                [activeTag, select] = tagStack.length === 0
+                  ? [null, baseSelect]
+                  : tagStack[tagStack.length - 1];
+              } else if (Object.hasOwn(tags, thisTag)) {
+                const stackIndex = tagStack.findLastIndex(([name]) => name === thisTag);
+                if (stackIndex >= 0) tagStack.splice(stackIndex, 1);
+              }
+            } else if (Object.hasOwn(tags, thisTag)) {
+              if ((select = tags[thisTag])) tagsSelected.add(thisTag);
+              tagStack.push([(activeTag = thisTag), select, incLineno]);
+            } else if (wildcard !== undefined) {
+              select = activeTag && !select ? false : wildcard;
+              tagStack.push([(activeTag = thisTag), select, incLineno]);
+            }
+            continue;
+          }
+        }
+        if (select) {
+          incOffset ??= incLineno;
+          incLines.push(line);
+        }
+      }
+      if (!baseSelect || wildcard === false || Object.keys(tags).length > 0) {
+        attributes['partial-option'] = '';
+      }
+      return { incLines, incOffset };
+    }
+
+    /**
+     * Create per-conversion include state.
+     * @param {string} sessionId - authorizing session.
+     * @param {string} mainPath - absolute path of the main document.
+     * @param {Function | undefined} t - locale lookup.
+     * @param {AbortSignal | undefined} signal - cancellation.
+     * @returns {object} include context.
+     */
+    function createIncludeContext(sessionId, mainPath, t, signal) {
+      const fallback = (key, params) => {
+        let text = EN[key] || key;
+        if (params !== undefined && params !== null) {
+          for (const name of Object.keys(params)) {
+            text = text.split('{' + name + '}').join(String(params[name]));
+          }
+        }
+        return text;
+      };
+      return {
+        sessionId,
+        mainPath,
+        t: typeof t === 'function' ? t : fallback,
+        signal,
+        roots: new Map(),
+        files: new Map(),
+        realPaths: new Map(),
+        nextInclude: 0,
+        totalChars: 0,
+      };
+    }
+
+    /**
+     * Register the async include processor for one conversion.
+     * @param {object} context - include state.
+     * @returns {object} Asciidoctor extension registry.
+     */
+    function createIncludeRegistry(context) {
+      return AsciidoctorCore.Extensions.create('asciidoc-preview-includes', function () {
+        this.includeProcessor(function () {
+          this.handles(() => true);
+          this.process(async (doc, reader, target, attributes) => {
+            await processInclude(reader, target, attributes, context);
+          });
+        });
+      });
+    }
+
+    /**
+     * Read one include through the Host route.
+     * @param {object} context - include state.
+     * @param {string} from - absolute path of the including file.
+     * @param {string} target - include target as written.
+     * @returns {Promise<{ path: string, version: string, text: string }>} include content.
+     */
+    async function fetchInclude(context, from, target) {
+      const response = await fetch(INCLUDE_PATH, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ sessionId: context.sessionId, from, target }),
+        signal: context.signal,
+        credentials: 'same-origin',
+      });
+      let data = null;
+      try {
+        data = await response.json();
+      } catch (error) {
+        data = null;
+      }
+      if (!response.ok) {
+        const failure = new Error(
+          data !== null && typeof data === 'object' && typeof data.message === 'string'
+            ? data.message
+            : 'Include failed (' + response.status + ')',
+        );
+        failure.code = data !== null && typeof data === 'object' && typeof data.code === 'string'
+          ? data.code
+          : 'http-' + response.status;
+        failure.status = response.status;
+        throw failure;
+      }
+      if (data === null || typeof data !== 'object' || data.ok !== true
+        || typeof data.path !== 'string' || typeof data.text !== 'string') {
+        throw new Error('The include read returned no content.');
+      }
+      return {
+        path: data.path,
+        version: typeof data.version === 'string' ? data.version : '',
+        text: data.text,
+      };
+    }
+
+    /**
+     * Render an inline placeholder where an include could not be expanded.
+     * @param {object} reader - Asciidoctor preprocessor reader.
+     * @param {object} context - include state.
+     * @param {string} message - placeholder text.
+     */
+    function pushIncludePlaceholder(reader, context, message) {
+      const file = typeof reader.file === 'string' && reader.file.length > 0
+        ? reader.file
+        : context.mainPath;
+      const path = typeof reader.path === 'string' && reader.path.length > 0 ? reader.path : file;
+      const line = Number.isFinite(reader.lineno) ? reader.lineno : 1;
+      const text = '[.include-missing]\n' + String(message).replace(/\r?\n/g, ' ') + '\n';
+      reader.pushInclude(text, file, path, line, {});
+    }
+
+    /**
+     * Handle one include directive asynchronously.
+     * @param {object} reader - Asciidoctor preprocessor reader.
+     * @param {string} target - include target.
+     * @param {object} attributes - parsed include attributes.
+     * @param {object} context - include state.
+     */
+    async function processInclude(reader, target, attributes, context) {
+      const cleanTarget = String(target).replace(/`/g, "'").replace(/\r?\n/g, ' ');
+      const t = context.t;
+      const placeholder = (key, params) => pushIncludePlaceholder(reader, context, t(key, params));
+      const readerFile = typeof reader.file === 'string' && reader.file.length > 0 ? reader.file : null;
+      const readerReal = readerFile !== null ? (context.realPaths.get(readerFile) || readerFile) : context.mainPath;
+      const from = readerReal;
+      const isMain = readerFile === null || readerReal === context.mainPath;
+      const currentLine = Number.isFinite(reader.lineno) ? reader.lineno - 1 : null;
+      const rootLine = isMain ? currentLine : context.roots.get(readerFile);
+      if (cleanTarget.length === 0) {
+        placeholder('includeFailed', { target: cleanTarget, message: 'empty target' });
+        return;
+      }
+      if (/^[a-z][a-z0-9+.-]*:\/\//i.test(target) || /^data:/i.test(target)) {
+        placeholder('includeRemote', { target: cleanTarget });
+        return;
+      }
+      const depth = Array.isArray(reader.includeStack) ? reader.includeStack.length : 0;
+      if (depth >= MAX_INCLUDE_DEPTH) {
+        placeholder('includeDepth', { target: cleanTarget });
+        return;
+      }
+      const optional = Object.prototype.hasOwnProperty.call(attributes, 'optional-option');
+      let result;
+      try {
+        result = await fetchInclude(context, from, target);
+      } catch (error) {
+        if (context.signal !== undefined && context.signal !== null && context.signal.aborted) throw error;
+        const code = error !== null && typeof error === 'object' && typeof error.code === 'string'
+          ? error.code
+          : '';
+        if (code === 'not-found' && optional) return;
+        if (code === 'not-found') placeholder('includeMissing', { target: cleanTarget });
+        else if (code === 'outside-workspace') placeholder('includeOutside', { target: cleanTarget });
+        else if (code === 'unsupported-file') placeholder('includeUnsupported', { target: cleanTarget });
+        else if (code === 'too-large') placeholder('includeTooLarge', { target: cleanTarget });
+        else placeholder('includeFailed', { target: cleanTarget, message: messageOf(error) });
+        return;
+      }
+      const chain = [];
+      if (readerFile !== null) chain.push(readerReal);
+      chain.push(context.mainPath);
+      if (Array.isArray(reader.includeStack)) {
+        for (const entry of reader.includeStack) {
+          const file = Array.isArray(entry) ? entry[1] : null;
+          if (typeof file === 'string' && file.length > 0) {
+            chain.push(context.realPaths.get(file) || file);
+          }
+        }
+      }
+      if (result.path === context.mainPath || chain.includes(result.path)) {
+        placeholder('includeCycle', { target: cleanTarget });
+        return;
+      }
+      const size = result.text.length;
+      if (context.totalChars + size > MAX_INCLUDE_TOTAL_CHARS) {
+        placeholder('includeTooLarge', { target: cleanTarget });
+        return;
+      }
+      context.totalChars += size;
+      context.files.set(result.path, result.version);
+      context.nextInclude += 1;
+      const extensionIndex = result.path.lastIndexOf('.');
+      const extension = extensionIndex >= 0 ? result.path.slice(extensionIndex) : '.adoc';
+      // Keep each include occurrence distinct for click-to-source while ending in
+      // an AsciiDoc extension, so the reader still processes nested includes.
+      const virtualFile = result.path + '#include-' + context.nextInclude + extension;
+      context.realPaths.set(virtualFile, result.path);
+      if (rootLine !== null && rootLine !== undefined && Number.isFinite(rootLine)) {
+        context.roots.set(virtualFile, rootLine);
+      }
+      const attrs = { ...attributes };
+      const filters = parseIncludeFilters(attributes);
+      let data = result.text;
+      let lineno = 1;
+      let filtered = false;
+      if (filters.incLinenos !== null) {
+        const slice = filterLinesByLinenos(splitIncludeLines(result.text), filters.incLinenos);
+        if (slice.incOffset === null || slice.incLines.length === 0) {
+          placeholder('includeEmpty', { target: cleanTarget });
+          return;
+        }
+        data = slice.incLines;
+        lineno = slice.incOffset;
+        attrs['partial-option'] = '';
+        filtered = true;
+      } else if (filters.incTags !== null) {
+        const slice = filterLinesByTags(splitIncludeLines(result.text), filters.incTags, attrs);
+        if (slice.incOffset === null || slice.incLines.length === 0) {
+          placeholder('includeEmpty', { target: cleanTarget });
+          return;
+        }
+        data = slice.incLines;
+        lineno = slice.incOffset;
+        filtered = true;
+      }
+      if (filtered && Array.isArray(data) && data.length > 0) {
+        data[data.length - 1] += '\n';
+        data.push('\n');
+      } else if (!filtered) {
+        data = data + '\n';
+      }
+      reader.pushInclude(data, virtualFile, virtualFile, lineno, attrs);
+    }
+
+    /**
      * Convert AsciiDoc source to HTML with the vendored core.
      * @param {string} text - source text.
      * @param {boolean} withSourceMap - annotate blocks with `data-source-line`.
-     * @returns {Promise<string>} the HTML fragment.
+     * @param {{ sessionId: string, mainPath: string, t: Function, signal?: AbortSignal } | null} include - include context.
+     * @returns {Promise<{ html: string, includeFiles: Array<{ path: string, version: string }>, includeRoots: Record<string, number> }>} result.
      */
-    function convertSource(text, withSourceMap) {
-      const options = withSourceMap
-        ? Object.assign({}, CONVERT_OPTIONS, { sourcemap: true, converter: SourceLineConverter })
-        : CONVERT_OPTIONS;
-      return Promise.resolve()
-        .then(() => AsciidoctorCore.convert(text, options))
-        .then((html) => (typeof html === 'string' ? html : String(html === undefined ? '' : html)));
+    async function convertSource(text, withSourceMap, include) {
+      const options = Object.assign({}, CONVERT_OPTIONS);
+      if (withSourceMap) {
+        options.sourcemap = true;
+        options.converter = SourceLineConverter;
+      }
+      let context = null;
+      if (include !== null && include !== undefined
+        && typeof include.sessionId === 'string' && include.sessionId.length > 0
+        && typeof include.mainPath === 'string' && include.mainPath.length > 0) {
+        context = createIncludeContext(include.sessionId, include.mainPath, include.t, include.signal);
+        options.extension_registry = createIncludeRegistry(context);
+      }
+      const html = await AsciidoctorCore.convert(text, options);
+      return {
+        html: typeof html === 'string' ? html : String(html === undefined ? '' : html),
+        includeFiles: context === null ? [] : Array.from(context.files, ([path, version]) => ({ path, version })),
+        includeRoots: context === null ? {} : Object.fromEntries(context.roots),
+      };
     }
 
     /**
@@ -28822,27 +29309,50 @@ return {
      * @param {boolean} enabled - whether conversion should run.
      * @param {number} delayMs - debounce delay in milliseconds.
      * @param {boolean} withSourceMap - annotate block source lines for click-to-source.
-     * @returns {{ html: string, error: Error | null, source: string | null, pending: boolean }} state.
+     * @param {string | undefined} includeSession - session authorizing include reads.
+     * @param {string | undefined} includeMain - absolute path of the main document.
+     * @param {Function | undefined} includeT - locale lookup for include diagnostics.
+     * @param {number} includeRevision - changes when an included file version changes.
+     * @returns {{ html: string, error: Error | null, source: string | null, includeFiles: Array<{ path: string, version: string }>, includeRoots: Record<string, number>, pending: boolean }} state.
      */
-    function useConvertedHtml(text, enabled, delayMs, withSourceMap) {
-      const [state, setState] = React.useState({ html: '', error: null, source: null });
+    function useConvertedHtml(text, enabled, delayMs, withSourceMap, includeSession, includeMain, includeT, includeRevision) {
+      const [state, setState] = React.useState({
+        html: '',
+        error: null,
+        source: null,
+        includeFiles: [],
+        includeRoots: {},
+      });
       React.useEffect(() => {
         if (!enabled) return undefined;
         let cancelled = false;
         let timer = null;
+        const controller = new AbortController();
         const run = () => {
           if (text.length === 0) {
-            setState({ html: '', error: null, source: text });
+            setState({ html: '', error: null, source: text, includeFiles: [], includeRoots: {} });
             return;
           }
-          convertSource(text, withSourceMap).then(
-            (html) => {
-              if (!cancelled) setState({ html, error: null, source: text });
+          const include = typeof includeSession === 'string' && includeSession.length > 0
+            && typeof includeMain === 'string' && includeMain.length > 0
+            ? { sessionId: includeSession, mainPath: includeMain, t: includeT, signal: controller.signal }
+            : null;
+          convertSource(text, withSourceMap, include).then(
+            (result) => {
+              if (!cancelled) {
+                setState({
+                  html: result.html,
+                  error: null,
+                  source: text,
+                  includeFiles: result.includeFiles,
+                  includeRoots: result.includeRoots,
+                });
+              }
             },
             (error) => {
               if (cancelled) return;
               console.error('[asciidoc-preview] could not convert the document', error);
-              setState({ html: '', error, source: text });
+              setState({ html: '', error, source: text, includeFiles: [], includeRoots: {} });
             },
           );
         };
@@ -28851,9 +29361,13 @@ return {
         return () => {
           cancelled = true;
           if (timer !== null) clearTimeout(timer);
+          controller.abort();
         };
-      }, [text, enabled, delayMs, withSourceMap]);
-      return { html: state.html, error: state.error, source: state.source, pending: state.source !== text };
+      }, [text, enabled, delayMs, withSourceMap, includeSession, includeMain, includeT, includeRevision]);
+      return {
+        ...state,
+        pending: state.source !== text,
+      };
     }
 
     /**
@@ -28861,11 +29375,11 @@ return {
      * @param {object} props - the HTML fragment to paint.
      * @returns {React.ReactElement} the shadow host element.
      */
-    function ShadowDocument({ html, onSourceLine }) {
+    function ShadowDocument({ html, onSource }) {
       const hostRef = React.useRef(null);
       const articleRef = React.useRef(null);
-      const sourceLineRef = React.useRef(onSourceLine);
-      sourceLineRef.current = onSourceLine;
+      const sourceRef = React.useRef(onSource);
+      sourceRef.current = onSource;
 
       // Create the shadow root once, then keep its click handling current.
       React.useEffect(() => {
@@ -28930,13 +29444,17 @@ return {
             return;
           }
           // Plain clicks on annotated content move the source caret in the editor.
-          if (annotated === null || typeof sourceLineRef.current !== 'function') return;
+          if (annotated === null || typeof sourceRef.current !== 'function') return;
           if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
           const selection = typeof window.getSelection === 'function' ? window.getSelection() : null;
           if (selection !== null && selection.isCollapsed === false && selection.toString().length > 0) return;
           const line = Number(annotated.getAttribute('data-source-line'));
           if (!Number.isFinite(line)) return;
-          sourceLineRef.current(line);
+          const fileValue = annotated.getAttribute('data-source-file');
+          sourceRef.current({
+            file: typeof fileValue === 'string' && fileValue.length > 0 ? fileValue : null,
+            line,
+          });
         };
         root.addEventListener('click', onClick);
         return () => {
@@ -28965,12 +29483,76 @@ return {
     }
 
     /**
+     * Observe one included file's resource version so the preview re-renders when
+     * the file changes. Renders nothing.
+     * @param {object} props - session, included file, the resource hook, and version callback.
+     * @returns {null} no DOM.
+     */
+    function IncludeWatch({ session, file, useResource, onVersion }) {
+      const address = 'dsh-resource://file/session/' + session + '/' + file.path;
+      const meta = useResource(address);
+      const value = meta !== null && meta !== undefined ? meta.value : undefined;
+      const version = value !== undefined && value !== null && typeof value.version === 'string'
+        ? value.version
+        : '';
+      const onVersionRef = React.useRef(onVersion);
+      onVersionRef.current = onVersion;
+      React.useEffect(() => {
+        if (version.length === 0) return;
+        onVersionRef.current(file.path, version);
+      }, [file.path, version]);
+      return null;
+    }
+
+    /**
+     * Watch every file an include expansion read.
+     * @param {object} props - session, included files, the resource hook, and version callback.
+     * @returns {React.ReactElement | null} hidden watchers.
+     */
+    function IncludeWatchers({ session, files, useResource, onVersion }) {
+      if (typeof session !== 'string' || session.length === 0) return null;
+      if (files.length === 0) return null;
+      return h(React.Fragment, null, files.map((file) => h(IncludeWatch, {
+        key: file.path,
+        session,
+        file,
+        useResource,
+        onVersion,
+      })));
+    }
+
+    /**
      * Read-only preview: the converted source plus its status lines.
-     * @param {object} props - accumulated source text and the locale `t`.
+     * @param {object} props - accumulated source text, the locale `t`, and the file resource identity.
      * @returns {React.ReactElement} the preview wrapper.
      */
-    function ReadOnlyDocument({ text, t }) {
-      const rendered = useConvertedHtml(text, true, 0, false);
+    function ReadOnlyDocument({ text, t, sessionId, resourceAddress, useResource }) {
+      const meta = useResource(resourceAddress);
+      const value = meta !== null && meta !== undefined ? meta.value : undefined;
+      const mainPath = value !== undefined && value !== null && typeof value.absolutePath === 'string'
+        ? value.absolutePath
+        : undefined;
+      const session = sessionOfAddress(resourceAddress) || sessionId;
+      const [includeRevision, setIncludeRevision] = React.useState(0);
+      const knownIncludes = React.useRef(new Map());
+      const rendered = useConvertedHtml(
+        text,
+        true,
+        0,
+        false,
+        session,
+        mainPath,
+        t,
+        includeRevision,
+      );
+      React.useEffect(() => {
+        for (const file of rendered.includeFiles) knownIncludes.current.set(file.path, file.version);
+      }, [rendered.includeFiles]);
+      const onIncludeVersion = React.useCallback((path, version) => {
+        if (knownIncludes.current.get(path) === version) return;
+        knownIncludes.current.set(path, version);
+        setIncludeRevision((current) => current + 1);
+      }, []);
       const hasText = text.trim().length > 0;
       const failed = rendered.error !== null;
       const empty = !failed && !hasText && !rendered.pending;
@@ -28980,6 +29562,12 @@ return {
         'data-asciidoc-preview': '',
         'aria-busy': rendered.pending ? 'true' : 'false',
       },
+        h(IncludeWatchers, {
+          session,
+          files: rendered.includeFiles,
+          useResource,
+          onVersion: onIncludeVersion,
+        }),
         failed ? h('p', { style: MESSAGE_STYLE, role: 'alert' }, t('failed')) : null,
         empty ? h('p', { style: MESSAGE_STYLE }, t('empty')) : null,
         showRendering ? h('p', { style: MESSAGE_STYLE }, t('rendering')) : null,
@@ -29402,12 +29990,29 @@ return {
       const observedRef = React.useRef(observedVersion);
       observedRef.current = observedVersion;
       const pendingJump = React.useRef(null);
+      const [includeRevision, setIncludeRevision] = React.useState(0);
+      const knownIncludes = React.useRef(new Map());
+      const mainPath = absolutePath !== undefined
+        ? absolutePath
+        : (edit.phase === 'ready' ? edit.path : undefined);
       const converted = useConvertedHtml(
         edit.phase === 'ready' ? edit.text : '',
         edit.phase === 'ready' && mode !== 'edit',
         220,
         true,
+        session,
+        mainPath,
+        t,
+        includeRevision,
       );
+      React.useEffect(() => {
+        for (const file of converted.includeFiles) knownIncludes.current.set(file.path, file.version);
+      }, [converted.includeFiles]);
+      const onIncludeVersion = React.useCallback((path, version) => {
+        if (knownIncludes.current.get(path) === version) return;
+        knownIncludes.current.set(path, version);
+        setIncludeRevision((current) => current + 1);
+      }, []);
       const lineCount = React.useMemo(
         () => (edit.text.length === 0 ? 0 : edit.text.split('\n').length),
         [edit.text],
@@ -29626,14 +30231,23 @@ return {
       };
 
       // A plain click on the live preview places the source caret on that block.
-      const onSourceLine = (line) => {
+      // Blocks from an include jump to the top-level include:: line in the main
+      // document, because the textarea always edits the main file.
+      const onSource = ({ file, line }) => {
+        let target = line;
+        if (typeof file === 'string' && file.length > 0 && file !== mainPath) {
+          const root = converted.includeRoots[file];
+          if (typeof root !== 'number' || !Number.isFinite(root)) return;
+          target = root;
+        }
+        if (!Number.isFinite(target)) return;
         const textarea = textareaRef.current;
         if (textarea === null) {
-          pendingJump.current = line;
+          pendingJump.current = target;
           setMode('split');
           return;
         }
-        jumpTextareaToLine(textarea, line);
+        jumpTextareaToLine(textarea, target);
       };
 
       const reload = () => {
@@ -29799,10 +30413,18 @@ return {
               },
                 converted.error !== null
                   ? h('p', { style: MESSAGE_STYLE }, t('failed'))
-                  : h(ShadowDocument, { html: converted.html, onSourceLine }),
+                  : h(ShadowDocument, { html: converted.html, onSource }),
               )
               : null,
           )
+          : null,
+        ready
+          ? h(IncludeWatchers, {
+            session,
+            files: converted.includeFiles,
+            useResource,
+            onVersion: onIncludeVersion,
+          })
           : null,
         ready
           ? h('div', { className: 'dsh-adoc-status', role: 'status', 'aria-live': 'polite' },
@@ -29911,7 +30533,13 @@ return {
             useResource: props.useResource,
             t,
           })
-          : h(ReadOnlyDocument, { text, t }),
+          : h(ReadOnlyDocument, {
+            text,
+            t,
+            sessionId: props.sessionId,
+            resourceAddress: props.resourceAddress,
+            useResource: props.useResource,
+          }),
       );
     }
 
@@ -29957,6 +30585,13 @@ return {
     return {
       inject: ['slots', 'locale', 'documentPreviews', 'remote', 'remote.workspaceFiles'],
       apply,
+      __test: {
+        convertSource,
+        parseIncludeFilters,
+        splitIncludeLines,
+        filterLinesByLinenos,
+        filterLinesByTags,
+      },
     };
   },
 });

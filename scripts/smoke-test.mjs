@@ -101,6 +101,11 @@ const sandbox = {
     },
   },
   document: {},
+  setTimeout,
+  clearTimeout,
+  TextEncoder,
+  TextDecoder,
+  AbortController,
 };
 sandbox.globalThis = sandbox;
 sandbox.self = sandbox;
@@ -176,6 +181,206 @@ assert.equal(slotRegistrations[0][1], 'sidebar.right.tab.document');
 assert.equal(slotRegistrations[1][1], 'sidebar.right.tab.document.action');
 assert.equal(slotRegistrations[1][2], 'dsh-asciidoc-preview');
 assert.equal(slotRegistrations[1][4], 'function');
+
+// Include expansion through the real Client conversion path, with the Host
+// include route replaced by an in-memory fetch.
+const MAIN = 'D:\\ws\\main.adoc';
+const PART = 'D:\\ws\\part.adoc';
+const includeMap = new Map();
+const requests = [];
+function resolveIncludePath(from, target) {
+  const index = Math.max(from.lastIndexOf('\\'), from.lastIndexOf('/'));
+  return from.slice(0, index + 1) + target;
+}
+sandbox.fetch = async (url, init) => {
+  const body = JSON.parse(init.body);
+  requests.push({ url, ...body });
+  const path = resolveIncludePath(body.from, body.target);
+  if (!/\.(?:adoc|asciidoc|ad)$/i.test(path)) {
+    return { ok: false, status: 400, json: async () => ({ code: 'unsupported-file', message: 'Only AsciiDoc files.' }) };
+  }
+  if (!includeMap.has(path)) {
+    return { ok: false, status: 404, json: async () => ({ code: 'not-found', message: 'Missing include.' }) };
+  }
+  return {
+    ok: true,
+    status: 200,
+    json: async () => ({ ok: true, path, version: 'v1', text: includeMap.get(path) }),
+  };
+};
+
+const includeT = (key, params) => key + (params !== undefined && params !== null && typeof params.target === 'string'
+  ? ':' + params.target
+  : '');
+const includeSignal = new AbortController().signal;
+async function convertInclude(source, withSourceMap = true) {
+  return plugin.__test.convertSource(source, withSourceMap, {
+    sessionId: 'session-1',
+    mainPath: MAIN,
+    t: includeT,
+    signal: includeSignal,
+  });
+}
+
+// 1. A basic include renders in place and records the include directive line.
+{
+  includeMap.clear();
+  requests.length = 0;
+  includeMap.set(PART, '== Part\n\nIncluded paragraph.\n\nLast paragraph.\n');
+  const result = await convertInclude('= Main\n\nBefore.\n\ninclude::part.adoc[]\n\nAfter.\n');
+  assert.equal(result.html.includes('Included paragraph.'), true);
+  assert.equal(result.html.includes('Last paragraph.'), true);
+  assert.equal(result.html.includes('include::part.adoc'), false);
+  assert.equal(result.includeFiles.length, 1);
+  assert.equal(result.includeFiles[0].path, PART);
+  assert.equal(result.includeFiles[0].version, 'v1');
+  const rootKey = Object.keys(result.includeRoots).find((key) => key.startsWith(PART));
+  assert.ok(rootKey !== undefined);
+  assert.equal(result.includeRoots[rootKey], 5);
+  const last = result.html.indexOf('<p>Last paragraph.</p>');
+  assert.ok(last > 0);
+  const wrapper = result.html.slice(result.html.lastIndexOf('<div class="paragraph"', last), last);
+  assert.ok(wrapper.includes('data-source-file="' + rootKey + '"'));
+  assert.ok(wrapper.includes('data-source-line="5"'));
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].url, '/asciidoc-preview/include');
+  assert.equal(requests[0].sessionId, 'session-1');
+  assert.equal(requests[0].from, MAIN);
+  assert.equal(requests[0].target, 'part.adoc');
+  const mainBefore = result.html.indexOf('<p>Before.</p>');
+  assert.ok(mainBefore > 0);
+  const mainWrapper = result.html.slice(result.html.lastIndexOf('<div class="paragraph"', mainBefore), mainBefore);
+  assert.equal(mainWrapper.includes('data-source-file='), false);
+  assert.ok(mainWrapper.includes('data-source-line="3"'));
+}
+
+// 2. tags= filtering keeps only the tagged lines.
+{
+  includeMap.clear();
+  requests.length = 0;
+  includeMap.set(PART, [
+    '== Part',
+    '',
+    '// tag::tagged[]',
+    'Tagged paragraph.',
+    '// end::tagged[]',
+    '',
+    'Not tagged.',
+    '',
+    '// tag::second[]',
+    'Second tagged.',
+    '// end::second[]',
+    '',
+  ].join('\n'));
+  const result = await convertInclude('= Main\n\ninclude::part.adoc[tag=tagged]\n\nAfter.\n');
+  assert.ok(result.html.includes('Tagged paragraph.'));
+  assert.equal(result.html.includes('Not tagged.'), false);
+  assert.equal(result.html.includes('Second tagged.'), false);
+  const rootKey = Object.keys(result.includeRoots).find((key) => key.startsWith(PART));
+  assert.ok(rootKey !== undefined);
+  assert.equal(result.includeRoots[rootKey], 3);
+  assert.ok(result.html.includes('data-source-file="' + rootKey + '"'));
+}
+
+// 3. lines= filtering keeps only the selected line range.
+{
+  includeMap.clear();
+  includeMap.set(PART, '== Part\n\nLine three.\nLine four.\nLine five.\n');
+  const result = await convertInclude('= Main\n\ninclude::part.adoc[lines=3..4]\n\nAfter.\n');
+  assert.ok(result.html.includes('Line three.'));
+  assert.ok(result.html.includes('Line four.'));
+  assert.equal(result.html.includes('Line five.'), false);
+}
+
+// 4. opts=optional drops a missing include; a plain missing include leaves a placeholder.
+{
+  includeMap.clear();
+  const optional = await convertInclude('= Main\n\ninclude::missing.adoc[opts=optional]\n\nAfter.\n');
+  assert.equal(optional.html.includes('After.'), true);
+  assert.equal(optional.html.includes('include-missing'), false);
+  assert.equal(optional.includeFiles.length, 0);
+  const missing = await convertInclude('= Main\n\ninclude::missing.adoc[]\n\nAfter.\n');
+  assert.ok(missing.html.includes('include-missing'));
+  assert.ok(missing.html.includes('includeMissing'));
+  assert.ok(missing.html.includes('missing.adoc'));
+  assert.equal(missing.includeFiles.length, 0);
+}
+
+// 5. Nested includes resolve relative to the including file and keep the root line.
+{
+  const A = 'D:\\ws\\a.adoc';
+  const B = 'D:\\ws\\b.adoc';
+  includeMap.clear();
+  requests.length = 0;
+  includeMap.set(A, '== A\n\ninclude::b.adoc[]\n\nEnd of A.\n');
+  includeMap.set(B, '=== B\n\nDeep paragraph.\n');
+  const result = await convertInclude('= Main\n\ninclude::a.adoc[]\n\nAfter.\n');
+  assert.ok(result.html.includes('Deep paragraph.'));
+  assert.equal(result.includeFiles.length, 2);
+  const rootA = Object.keys(result.includeRoots).find((key) => key.startsWith(A));
+  const rootB = Object.keys(result.includeRoots).find((key) => key.startsWith(B));
+  assert.ok(rootA !== undefined);
+  assert.ok(rootB !== undefined);
+  assert.equal(result.includeRoots[rootA], 3);
+  assert.equal(result.includeRoots[rootB], 3);
+  assert.equal(requests.length, 2);
+  assert.equal(requests[1].from, A);
+  assert.equal(requests[1].target, 'b.adoc');
+}
+
+// 6. A cycle becomes a placeholder instead of recursing forever.
+{
+  includeMap.clear();
+  includeMap.set(PART, '== Part\n\ninclude::part.adoc[]\n\nAfter self.\n');
+  const result = await convertInclude('= Main\n\ninclude::part.adoc[]\n\nDone.\n');
+  assert.ok(result.html.includes('includeCycle'));
+  assert.ok(result.html.includes('After self.'));
+  assert.ok(result.html.includes('Done.'));
+}
+
+// 7. Remote and non-AsciiDoc includes have distinct placeholders.
+{
+  includeMap.clear();
+  requests.length = 0;
+  const remote = await convertInclude('= Main\n\ninclude::https://example.com/part.adoc[]\n\nAfter.\n');
+  assert.ok(remote.html.includes('includeRemote'));
+  assert.equal(requests.length, 0);
+  const suffix = await convertInclude('= Main\n\ninclude::part.txt[]\n\nAfter.\n');
+  assert.ok(suffix.html.includes('includeUnsupported'));
+  assert.equal(requests.length, 1);
+}
+
+// 8. leveloffset is passed to the reader and changes the included heading level.
+{
+  includeMap.clear();
+  includeMap.set(PART, '== Part\n\nBody.\n');
+  const result = await convertInclude('= Main\n\n== Before\n\ninclude::part.adoc[leveloffset=+1]\n\nAfter.\n');
+  assert.ok(result.html.includes('<h3'));
+  assert.ok(result.html.includes('Body.'));
+}
+
+// 9. The filter helpers match the built-in include semantics.
+{
+  assert.equal(plugin.__test.parseIncludeFilters({ lines: '1;2;5..7' }).incLinenos.join(','), '1,2,5,6,7');
+  const tagFilter = plugin.__test.parseIncludeFilters({ tags: 'a;!b' }).incTags;
+  assert.equal(tagFilter.a, true);
+  assert.equal(tagFilter.b, false);
+  const lineSelection = plugin.__test.filterLinesByLinenos(['one', 'two', 'three'], [2, 3]);
+  assert.equal(lineSelection.incLines.length, 2);
+  assert.equal(lineSelection.incLines[0], 'two\n');
+  assert.equal(lineSelection.incLines[1], 'three');
+  assert.equal(lineSelection.incOffset, 2);
+  const tagAttributes = {};
+  const tagSelection = plugin.__test.filterLinesByTags(
+    ['// tag::x[]', 'hello', '// end::x[]'],
+    { x: true },
+    tagAttributes,
+  );
+  assert.equal(tagSelection.incLines.length, 1);
+  assert.equal(tagSelection.incLines[0], 'hello\n');
+  assert.equal(tagSelection.incOffset, 2);
+  assert.equal(tagAttributes['partial-option'], '');
+}
 
 console.log('smoke test passed');
 console.log(JSON.stringify({ definition: { ...definition, title: definition.title() }, registrations }, null, 2));

@@ -1,0 +1,9 @@
+= Демонстрация include с tags и lines
+
+== Только тег
+
+include::include-section.adoc[tags=tagged]
+
+== Только диапазон строк
+
+include::include-section.adoc[lines=1..6]
