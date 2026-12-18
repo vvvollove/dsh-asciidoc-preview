@@ -6,9 +6,11 @@ Renders AsciiDoc files in the DeepSeek Harness Web GUI. Open an `.adoc`,
 `.asciidoc`, or `.ad` file in the right Sidebar's document preview and read it as
 formatted HTML instead of source text. Includes are expanded from the same
 workspace, so the rendered document reads as one continuous text, and PlantUML
-blocks and `plantuml::` directives render to SVG locally. The pencil action in
-the preview header opens a split editor with a live preview, so the source and
-its rendering stay side by side.
+blocks and `plantuml::` directives render to SVG locally. A `.puml`,
+`.plantuml`, `.iuml`, or `.pu` source can also be opened directly, rendered as a
+diagram, and edited in the same split surface. The pencil action in the preview
+header opens a split editor with a live preview, so the source and its rendering
+stay side by side.
 
 ## Install
 
@@ -34,27 +36,31 @@ Repository: <https://github.com/vvvollove/dsh-asciidoc-preview>
 Examples: [examples/preview-demo.adoc](examples/preview-demo.adoc),
 [examples/include-demo.adoc](examples/include-demo.adoc),
 [examples/include-tags-demo.adoc](examples/include-tags-demo.adoc),
-[examples/plantuml-inline-demo.adoc](examples/plantuml-inline-demo.adoc), and
-[examples/plantuml-include-demo.adoc](examples/plantuml-include-demo.adoc).
+[examples/plantuml-inline-demo.adoc](examples/plantuml-inline-demo.adoc),
+[examples/plantuml-include-demo.adoc](examples/plantuml-include-demo.adoc), and
+[examples/plantuml-block-include-demo.adoc](examples/plantuml-block-include-demo.adoc)
+(with [examples/getFaq.puml](examples/getFaq.puml)).
 
 ## What it adds
 
-The plugin registers a document renderer for the three AsciiDoc suffixes with the
-right Sidebar's document preview. The preview's existing workspace file list and
-its in-pane navigator choose the file; the preview's file observation reloads the
-content and this renderer re-converts it when the file changes on disk. Included
-files are watched too, so a change, removal, or later creation of an included
-document refreshes the preview.
+The plugin registers document renderers for the three AsciiDoc suffixes and for
+PlantUML sources with the right Sidebar's document preview. The preview's
+existing workspace file list and its in-pane navigator choose the file; the
+preview's file observation reloads the content and this renderer re-converts it
+when the file changes on disk. Included files are watched too, so a change,
+removal, or later creation of an included document refreshes the preview.
 
-- Viewer menu: the preview header shows **AsciiDoc** as the active viewer, with
-  **Plain text** still offered for the source.
+- Viewer menu: the preview header shows **AsciiDoc** for documents and
+  **PlantUML** for a directly opened source, with **Plain text** still offered for
+  the source.
 - Edit mode: the pencil action in the preview header switches the body to a split
   surface — source on the left, live preview on the right (stacked when the pane is
   narrow, with Split / Edit / Preview controls and a draggable divider). **Save**
   or **Ctrl+S** writes the file; the eye action returns to the read-only preview.
 - Saving: the Host route checks the Web carrier's trust fence, restricts the path
-  to the session workspace and the three AsciiDoc suffixes, writes atomically with
-  a source-version guard, and applies the session's sandbox policy. A stale save
+  to the session workspace and the editable AsciiDoc or PlantUML source suffixes,
+  writes atomically with a source-version guard, and applies the session's sandbox
+  policy. A stale save
   offers **Reload** or an explicit **Overwrite**; an external change while the
   editor is clean reloads it, while unsaved changes show a banner. The editor
   keeps the file's BOM and uniform line ending (LF or CRLF) on save.
@@ -67,22 +73,28 @@ document refreshes the preview.
   rendered from an included file jumps to the top-level `include::` line in the
   main document, so the editor stays on the main file. Clicking in **Preview**
   mode switches to Split first. Links and cross-references keep their normal
-  behavior; the read-only preview outside Edit does not map clicks.
+  behavior; the read-only preview outside Edit does not map clicks. This mapping
+  is AsciiDoc-specific: the directly opened PlantUML split editor shows the live
+  diagram without click-to-line mapping.
 - Includes: `include::path[]` directives are expanded in the rendered document —
   both in the read-only preview and in the live split preview. Nested includes,
   `tags`/`lines` filtering, `leveloffset`, `indent`, and `opts=optional` follow
   Asciidoctor's include semantics. Include targets must be `.adoc`, `.asciidoc`,
-  or `.ad` files inside the session workspace. The source editor is unchanged:
-  it still shows the `include::` directive, and saving writes only the main file.
-  A missing include without `opts=optional`, an include outside the workspace, a
-  cycle, an over-deep include, a remote URL, or a non-AsciiDoc target renders an
+  `.ad`, `.puml`, `.iuml`, `.plantuml`, or `.pu` files inside the session
+  workspace. PlantUML sources are how a `[plantuml]` block uses
+  `include::diagram.puml[]` for its body. The source editor is unchanged: it still
+  shows the `include::` directive, and saving writes only the main file. A missing
+  include without `opts=optional`, an include outside the workspace, a cycle, an
+  over-deep include, a remote URL, or a target with another suffix renders an
   inline dashed placeholder; `opts=optional` drops a missing include. Missing
   include targets and PlantUML sources stay watched, so creating or restoring a
   file refreshes the preview; removing a file replaces its included content with
   the corresponding placeholder or error.
 - PlantUML: `[plantuml, ...]` blocks and `plantuml::file.puml[...]` directives
-  render as SVG in the read-only preview and in the live split preview. The
-  engine is the vendored MIT `@plantuml/core` 1.2026.10 running in a hidden
+  render as SVG in the read-only preview and in the live split preview. A block
+  can hold its PlantUML source inline or take it from a file with
+  `include::diagram.puml[]` inside the block. The engine is the vendored MIT
+  `@plantuml/core` 1.2026.10 running in a hidden
   same-origin iframe; no server, Java, or network is used. Diagrams follow the
   active light/dark theme. `.puml`, `.iuml`, `.plantuml`, and `.pu` sources are
   read through a workspace-confined Host route; local `!include`, `!includesub`,
@@ -92,6 +104,16 @@ document refreshes the preview.
   PlantUML standard library (C4, AWS, Kubernetes, ...) is not vendored; the
   bundled themes, OpenIconic, and emoji sprites are served locally. Only SVG is
   produced for the preview; no image files are written.
+- Direct PlantUML files: opening a `.puml`, `.plantuml`, `.iuml`, or `.pu` file
+  from the workspace list renders its diagram in the same preview without an
+  AsciiDoc wrapper. The viewer reads the whole UTF-8 source, uses the local
+  PlantUML engine and the active light/dark theme, and keeps **Plain text** in the
+  viewer menu for reading or copying the source. The same pencil action opens the
+  AsciiDoc-style split editor: source on the left, a live PlantUML diagram on the
+  right, Split / Edit / Preview modes, a draggable divider, **Save** / **Ctrl+S**,
+  dirty and cursor status, reload and overwrite handling for external changes,
+  read-only-session refusal, and BOM/line-ending preservation. Local `!include`
+  files used by the diagram are watched, so editing them refreshes the preview.
 - Shadow DOM: the converted document is painted into a shadow root with its own
   stylesheet, so Asciidoctor markup, tables, and code blocks cannot restyle the
   Harness UI.
@@ -125,7 +147,9 @@ document refreshes the preview.
    if it is not already active.
 2. Open the right Sidebar (the panel toggle in the conversation header).
 3. Pick a `.adoc`, `.asciidoc`, or `.ad` file from the workspace file list, or
-   use the preview's navigator toggle to choose another file.
+   use the preview's navigator toggle to choose another file. A `.puml`,
+   `.plantuml`, `.iuml`, or `.pu` source opens the same way as a rendered
+   PlantUML diagram and can be edited with the same pencil and split surface.
 4. Includes are expanded and PlantUML blocks render locally in the preview. To
    edit an included file, open it from the workspace list as its own document.
 5. Edit and save the file; the preview re-renders automatically. Use the reload
@@ -135,18 +159,23 @@ document refreshes the preview.
    the whole file, shows a live preview after a short pause, and can be switched
    between **Split**, **Edit**, and **Preview**.
 7. Save with **Ctrl+S** or the **Save** button. The preview inside the split
-   updates immediately; the host preview and any other tab watching the file
-   update through the normal file observation.
-8. Click a rendered block in the split preview to place the caret on its source
-   line. A block from an included file moves the caret to the top-level
-   `include::` line in the main document. In **Preview** mode the click switches
-   to Split first.
+   updates after a short pause; the host preview and any other tab watching the
+   file update through the normal file observation.
+8. In an AsciiDoc document, click a rendered block in the split preview to place
+   the caret on its source line. A block from an included file moves the caret to
+   the top-level `include::` line in the main document. In **Preview** mode the
+   click switches to Split first. The direct PlantUML split preview does not map
+   clicks to source lines.
 9. Click the eye button in the header to return to the read-only preview. If the
    source has unsaved changes, a confirmation asks before discarding them.
 
+The split editor edits the main AsciiDoc file or a directly opened PlantUML
+source; files pulled in by `include::` or `!include` remain watched but are not
+edited from that surface.
+
 Editing only works inside the session workspace. A `read-only` session refuses
 the save and explains why; switch the permission mode to write. Read-only sessions
-can still preview includes.
+can still preview includes and PlantUML diagrams.
 
 ## Build
 
@@ -165,9 +194,10 @@ Run the smoke tests before the build to check the committed `client.js` against
 the template, then build and confirm the bundle is current.
 
 The optional browser smoke test boots the real hidden PlantUML renderer in
-headless Chrome or Edge. It renders an inline diagram and a `plantuml::` file with
-a local `!include`, checks light and dark SVGs, watched dependencies, the
-DOMPurify sanitizer, and that a remote include never reaches another origin:
+headless Chrome or Edge. It renders an inline diagram, a `plantuml::` file with a
+local `!include`, and a `[plantuml]` block that pulls its source with
+`include::getFaq.puml[]`; it checks light and dark SVGs, watched dependencies,
+the DOMPurify sanitizer, and that a remote include never reaches another origin:
 
 ```sh
 node scripts/plantuml-browser-test.mjs
@@ -182,8 +212,9 @@ one test may need to run outside a restrictive sandbox.
 
 - **Editing is workspace-only.** The save route refuses a target outside the
   session's current working directory, follows symlinks through `fs.resolve`, and
-  accepts only `.adoc`, `.asciidoc`, and `.ad` files. File selection still uses
-  the existing workspace list and preview navigator.
+  accepts only `.adoc`, `.asciidoc`, `.ad`, `.puml`, `.iuml`, `.plantuml`, and
+  `.pu` files. File selection still uses the existing workspace list and preview
+  navigator.
 - **Read-only sessions cannot save.** The write uses the session's sandbox policy;
   a `read-only` session shows the refusal and asks the user to switch the
   permission mode.
@@ -198,7 +229,8 @@ one test may need to run outside a restrictive sandbox.
   does not resolve the exact word or code line, and the read-only preview outside
   Edit does not map clicks. Links keep their link behavior. Blocks from an
   included file jump to the include directive in the main document; the editor
-  text itself never expands includes.
+  text itself never expands includes. The directly opened PlantUML split editor
+  shows the live diagram but does not map diagram clicks to source lines.
 - **Plain textarea.** The split editor is a monospace `<textarea>` without syntax
   highlighting or line numbers; the read-only renderer remains unchanged.
 - **Not a full IDE.** There is no search, multi-cursor, or formatting.
@@ -206,14 +238,16 @@ one test may need to run outside a restrictive sandbox.
   `http(s):`, `data:`, or root-relative URLs render; a workspace-relative path
   cannot be resolved by this renderer, so a dashed placeholder shows its alt
   text instead of a broken image.
-- **Includes are workspace-confined and AsciiDoc-only.** Include targets must end
-  in `.adoc`, `.asciidoc`, or `.ad` and resolve inside the session workspace.
-  Nested includes are limited to depth 16 and 8 MiB of included text; cycles,
-  missing files without `opts=optional`, remote URLs, and paths outside the
-  workspace render placeholders. The source editor always keeps the `include::`
-  directive; editing an included file means opening it as its own document.
-  `include::` inside a listing block is processed like a real include — escape it
-  as `\include::...[]` to show the directive literally.
+- **Includes are workspace-confined to AsciiDoc and PlantUML sources.** Include
+  targets must end in `.adoc`, `.asciidoc`, `.ad`, `.puml`, `.iuml`, `.plantuml`,
+  or `.pu` and resolve inside the session workspace. A `.puml` include inside a
+  `[plantuml]` block supplies the diagram source. Nested includes are limited to
+  depth 16 and 8 MiB of included text; cycles, missing files without
+  `opts=optional`, remote URLs, and paths outside the workspace render
+  placeholders. The source editor always keeps the `include::` directive; editing
+  an included file means opening it as its own document. `include::` inside a
+  listing block is processed like a real include — escape it as
+  `\include::...[]` to show the directive literally.
 - **Included-file watching depends on the file provider.** The preview refetches
   an included file when its resource version changes. A missing or removed
   target keeps its resource address, so the provider's creation and absence
@@ -229,9 +263,11 @@ one test may need to run outside a restrictive sandbox.
   cannot render locally. Local `!include`, `!includesub`, and local-folder
   `!theme` files resolve inside the session workspace, must be `.puml`, `.iuml`,
   `.plantuml`, or `.pu`, and are read up to 2 MiB each. Those source files are
-  watched like AsciiDoc includes. The split editor edits only the main AsciiDoc
-  file, not `.puml` sources. Rendering is serialized through one hidden iframe, so
-  very large diagrams use CPU and memory in that frame.
+  watched like AsciiDoc includes. A directly opened PlantUML source has the same
+  split editor and save guards as an AsciiDoc file; as with `include::`, the editor
+  writes only the root file, not its local `!include` files. Rendering is serialized
+  through one hidden iframe, so very large diagrams use CPU and memory in that
+  frame.
 - **No docinfo or general Asciidoctor extensions.** The plugin's include processor
   and its PlantUML block/macro processors are the only extensions; `safe: 'secure'`
   still refuses all built-in file access.

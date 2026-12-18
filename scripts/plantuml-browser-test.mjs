@@ -168,6 +168,7 @@ function createFixture(root) {
   const mainPath = join(workspace, 'main.adoc')
   const diagramPath = join(workspace, 'diagram.puml')
   const detailPath = join(shared, 'detail.puml')
+  const getFaqPath = join(workspace, 'getFaq.puml')
   writeFileSync(mainPath, [
     '= PlantUML browser smoke',
     '',
@@ -180,6 +181,11 @@ function createFixture(root) {
     '',
     'plantuml::diagram.puml[format=svg]',
     '',
+    '[plantuml, "getFaq", "png"]',
+    '----',
+    'include::getFaq.puml[]',
+    '----',
+    '',
     'After diagrams.',
     '',
   ].join('\n'), 'utf8')
@@ -190,8 +196,14 @@ function createFixture(root) {
     '@enduml',
     '',
   ].join('\n'), 'utf8')
+  writeFileSync(getFaqPath, [
+    '@startuml',
+    'Alice -> Bob: Included block marker FAQ_OK',
+    '@enduml',
+    '',
+  ].join('\n'), 'utf8')
   writeFileSync(detailPath, 'Alice -> Bob: Include marker INCLUDE_OK\n', 'utf8')
-  return { workspace, mainPath, diagramPath, detailPath }
+  return { workspace, mainPath, diagramPath, detailPath, getFaqPath }
 }
 
 /**
@@ -281,7 +293,7 @@ function matchRoute(routes, pathname) {
 
 /**
  * Build the HTML harness that calls the real client factory.
- * @param {{ mainSource: string, mainPath: string, diagramPath: string, detailPath: string, remoteUrl: string }} fixture - page data.
+ * @param {{ mainSource: string, mainPath: string, diagramPath: string, detailPath: string, getFaqPath: string, remoteUrl: string }} fixture - page data.
  * @returns {string} HTML document.
  */
 function testPage(fixture) {
@@ -290,6 +302,7 @@ function testPage(fixture) {
     mainPath: fixture.mainPath,
     diagramPath: fixture.diagramPath,
     detailPath: fixture.detailPath,
+    getFaqPath: fixture.getFaqPath,
     remoteUrl: fixture.remoteUrl,
   }).replace(/</g, '\\u003c')
   return `<!doctype html>
@@ -387,29 +400,32 @@ window.__FIXTURE__ = ${data};
     const light = await convert(false);
     const lightView = inspect(light);
     if (lightView.errors.length > 0) throw new Error('light render errors: ' + lightView.errors.join(' | '));
-    if (lightView.images.length !== 2) throw new Error('expected 2 light diagrams, got ' + lightView.images.length);
+    if (lightView.images.length !== 3) throw new Error('expected 3 light diagrams, got ' + lightView.images.length);
     if (!lightView.svgs[0].includes('INLINE_OK')) throw new Error('inline diagram did not render its message');
     if (!lightView.svgs[1].includes('FILE_OK')) throw new Error('file diagram did not render its message');
     if (!lightView.svgs[1].includes('INCLUDE_OK')) throw new Error('local !include inside the diagram was not rendered');
+    if (!lightView.svgs[2].includes('FAQ_OK')) throw new Error('include::getFaq.puml[] inside the [plantuml] block was not rendered');
+    if (light.html.includes('include::getFaq.puml')) throw new Error('the block include directive leaked into the preview');
     if (!light.html.includes('After diagrams.')) throw new Error('content after the diagrams was lost');
     const sanitizedLight = inspectSanitized(light.html);
-    if (sanitizedLight.querySelectorAll('.plantuml-diagram img').length !== 2) {
+    if (sanitizedLight.querySelectorAll('.plantuml-diagram img').length !== 3) {
       throw new Error('sanitizer removed the PlantUML data images');
     }
     if (sanitizedLight.querySelector('[data-source-line]') === null) {
       throw new Error('sanitizer removed the click-to-source annotations');
     }
     const watched = light.includeFiles.map((file) => normalize(file.path));
-    const expectedWatched = [normalize(fixture.diagramPath), normalize(fixture.detailPath)];
+    const expectedWatched = [normalize(fixture.diagramPath), normalize(fixture.detailPath), normalize(fixture.getFaqPath)];
     for (const expected of expectedWatched) {
       if (!watched.includes(expected)) throw new Error('missing watched PlantUML source: ' + expected + ' (got ' + watched.join(', ') + ')');
     }
     const dark = await convert(true);
     const darkView = inspect(dark);
     if (darkView.errors.length > 0) throw new Error('dark render errors: ' + darkView.errors.join(' | '));
-    if (darkView.images.length !== 2) throw new Error('expected 2 dark diagrams, got ' + darkView.images.length);
+    if (darkView.images.length !== 3) throw new Error('expected 3 dark diagrams, got ' + darkView.images.length);
     if (darkView.svgs[0] === lightView.svgs[0]) throw new Error('dark mode did not change the inline SVG');
     if (darkView.svgs[1] === lightView.svgs[1]) throw new Error('dark mode did not change the file SVG');
+    if (darkView.svgs[2] === lightView.svgs[2]) throw new Error('dark mode did not change the included-block SVG');
     const remoteSource = [
       '= Remote include',
       '',
@@ -436,6 +452,7 @@ window.__FIXTURE__ = ${data};
         images: lightView.images.length,
         lightInlineBytes: lightView.svgs[0].length,
         lightFileBytes: lightView.svgs[1].length,
+        lightIncludedBlockBytes: lightView.svgs[2].length,
         darkDiffers: true,
         watched: light.includeFiles.map((file) => file.path),
         remoteBlocks: remoteView.images.length + remoteView.errors.length,
@@ -621,8 +638,8 @@ try {
   if (state.status !== 'done') {
     throw new Error(state.message + '\nDiagnostics: ' + diagnostics.join(' | '))
   }
-  if (state.summary === undefined || state.summary.images !== 2 || state.summary.darkDiffers !== true
-    || state.summary.watched.length < 2 || state.summary.remoteBlocks < 1) {
+  if (state.summary === undefined || state.summary.images !== 3 || state.summary.darkDiffers !== true
+    || state.summary.watched.length < 3 || state.summary.remoteBlocks < 1) {
     throw new Error('Unexpected browser smoke summary: ' + JSON.stringify(state))
   }
   if (leakServer.hits.length > 0) {

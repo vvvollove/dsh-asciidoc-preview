@@ -91,6 +91,7 @@ const mapped = await asciidoctor.convert('= Title\n\nFirst.\n\n== Section\n\nSec
 assert.match(mapped, /data-source-line="3"/, 'source-map annotation is missing');
 
 let definition = null;
+let plantumlDefinition = null;
 const loaded = [];
 const sandbox = {
   console,
@@ -150,7 +151,8 @@ plugin.apply({
   },
   documentPreviews: {
     register: (value) => {
-      definition = value;
+      if (value.extensions.includes('puml')) plantumlDefinition = value;
+      else definition = value;
       registrations.push(['documentPreviews.register', value.id]);
       return () => {};
     },
@@ -178,26 +180,45 @@ assert.deepEqual([...definition.extensions], ['adoc', 'asciidoc', 'ad']);
 assert.equal(definition.loading, 'text-pages');
 assert.equal(definition.priority, 'extension');
 assert.equal(definition.title(), 'viewer');
+
+assert.ok(plantumlDefinition !== null, 'the direct PlantUML document renderer was not registered');
+assert.equal(plantumlDefinition.id, 'dsh-asciidoc-preview/plantuml');
+assert.deepEqual([...plantumlDefinition.extensions], ['puml', 'plantuml', 'iuml', 'pu']);
+assert.equal(plantumlDefinition.loading, 'bytes-complete');
+assert.equal(plantumlDefinition.priority, 'extension');
+assert.equal(plantumlDefinition.wrap, false);
+assert.equal(plantumlDefinition.title(), 'plantumlViewer');
+
 assert.deepEqual(effects, [
   'asciidoc-preview: dictionaries',
   'asciidoc-preview: document renderer',
   'asciidoc-preview: document body',
   'asciidoc-preview: edit action',
+  'asciidoc-preview: PlantUML document renderer',
+  'asciidoc-preview: PlantUML document body',
+  'asciidoc-preview: PlantUML edit action',
   'asciidoc-preview: PlantUML renderer',
 ]);
 
 const slotRegistrations = registrations.filter((entry) => entry[0] === 'slots.register');
-assert.equal(slotRegistrations.length, 2);
+assert.equal(slotRegistrations.length, 4);
 assert.equal(slotRegistrations[0][1], 'sidebar.right.tab.document');
 assert.equal(slotRegistrations[1][1], 'sidebar.right.tab.document.action');
 assert.equal(slotRegistrations[1][2], 'dsh-asciidoc-preview');
 assert.equal(slotRegistrations[1][4], 'function');
+assert.equal(slotRegistrations[2][1], 'sidebar.right.tab.document');
+assert.equal(slotRegistrations[2][2], 'dsh-asciidoc-preview/plantuml');
+assert.equal(slotRegistrations[2][4], 'function');
+assert.equal(slotRegistrations[3][1], 'sidebar.right.tab.document.action');
+assert.equal(slotRegistrations[3][2], 'dsh-asciidoc-preview/plantuml');
+assert.equal(slotRegistrations[3][4], 'function');
 
 // Include expansion through the real Client conversion path, with the Host
 // include route replaced by an in-memory fetch.
 const MAIN = 'D:\\ws\\main.adoc';
 const PART = 'D:\\ws\\part.adoc';
 const PUMLEXT = 'D:\\ws\\extra.puml';
+const GETFAQ = 'D:\\ws\\getFaq.puml';
 const MISSING = 'D:\\ws\\missing.adoc';
 const MISSING_PUML = 'D:\\ws\\missing.puml';
 const includeMap = new Map();
@@ -237,8 +258,8 @@ sandbox.fetch = async (url, init) => {
   }
   requests.push({ url, ...body });
   const path = resolveIncludePath(body.from, body.target);
-  if (!/\.(?:adoc|asciidoc|ad)$/i.test(path)) {
-    return { ok: false, status: 400, json: async () => ({ code: 'unsupported-file', message: 'Only AsciiDoc files.' }) };
+  if (!/\.(?:adoc|asciidoc|ad|puml|iuml|plantuml|pu)$/i.test(path)) {
+    return { ok: false, status: 400, json: async () => ({ code: 'unsupported-file', message: 'Only source files.' }) };
   }
   if (!includeMap.has(path)) {
     return {
@@ -577,6 +598,7 @@ function fakeRenderer(calls, files = []) {
     plantumlRenderer: fakeRenderer(calls),
   });
   assert.ok(missing.html.includes('class="plantuml-error"'));
+  assert.ok(missing.html.includes('role="alert"'));
   assert.ok(missing.html.includes('plantumlMissing:missing.puml'));
   assert.equal(calls.length, 0);
   assert.equal(JSON.stringify(missing.includeFiles), JSON.stringify([{ path: MISSING_PUML, version: '' }]));
@@ -591,7 +613,51 @@ function fakeRenderer(calls, files = []) {
   assert.equal(calls.length, 0);
 }
 
-// 15. Engine diagnostics are escaped, never passed through as markup.
+// 15. A `[plantuml]` block may outsource its source with an AsciiDoc include
+// directive inside the block, as in Asciidoctor Diagram examples.
+{
+  includeMap.clear();
+  pumlMap.clear();
+  requests.length = 0;
+  pumlRequests.length = 0;
+  includeMap.set(GETFAQ, '@startuml\nAlice -> Bob: FAQ_OK\n@enduml\n');
+  const calls = [];
+  const result = await convertInclude([
+    '= Main',
+    '',
+    '== Схема работы',
+    '',
+    '[plantuml, "getFaq", "png"]',
+    '----',
+    'include::getFaq.puml[]',
+    '----',
+    '',
+    '== Алгоритм работы',
+    '',
+  ].join('\n'), true, {
+    plantumlRenderer: fakeRenderer(calls),
+  });
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].url, '/asciidoc-preview/include');
+  assert.equal(requests[0].from, MAIN);
+  assert.equal(requests[0].target, 'getFaq.puml');
+  assert.equal(calls.length, 1);
+  // The block content came from getFaq.puml, so PlantUML's own !include paths
+  // now resolve relative to that file as well.
+  assert.equal(calls[0].basePath, GETFAQ);
+  assert.ok(calls[0].source.includes('FAQ_OK'));
+  assert.equal(calls[0].source.includes('include::getFaq.puml'), false);
+  assert.ok(result.html.includes('class="imageblock plantuml-diagram"'));
+  assert.equal(result.html.includes('include-missing'), false);
+  assert.ok(result.html.includes('Алгоритм работы'));
+  assert.ok(result.includeFiles.some((file) => file.path === GETFAQ && file.version === 'v1'));
+  const rootKey = Object.keys(result.includeRoots).find((key) => key.startsWith(GETFAQ));
+  assert.ok(rootKey !== undefined);
+  assert.equal(result.includeRoots[rootKey], 7);
+  assert.ok(result.html.includes('data-source-file="' + rootKey + '"'));
+}
+
+// 16. Engine diagnostics are escaped, never passed through as markup.
 {
   const tWithMessage = (key, params) => key + (params !== undefined && params !== null && typeof params.message === 'string'
     ? ':' + params.message
@@ -643,6 +709,28 @@ function fakeRenderer(calls, files = []) {
   await convertInclude(failSource, true, { plantumlCache: cache, plantumlRenderer: failing });
   await convertInclude(failSource, true, { plantumlCache: cache, plantumlRenderer: failing });
   assert.equal(failures, 2, 'failed diagrams must not be cached');
+}
+
+// 17. A directly opened PlantUML source uses the shared engine path, honors the
+// theme, and keeps the local files it read available to the preview watcher.
+{
+  const calls = [];
+  const result = await plugin.__test.renderPlantUmlDocument({
+    source: '@startuml\nAlice -> Bob: DIRECT_OK\n@enduml\n',
+    sessionId: 'session-1',
+    mainPath: GETFAQ,
+    t: includeT,
+    signal: includeSignal,
+    dark: true,
+    plantumlRenderer: fakeRenderer(calls, [{ path: PUMLEXT, version: 'puml-v1' }]),
+  });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].sessionId, 'session-1');
+  assert.equal(calls[0].basePath, GETFAQ);
+  assert.equal(calls[0].dark, true);
+  assert.ok(result.html.includes('class="imageblock plantuml-diagram"'));
+  assert.ok(result.html.includes('<img src="data:image/svg+xml;base64,'));
+  assert.ok(result.files.some((file) => file.path === PUMLEXT && file.version === 'puml-v1'));
 }
 
 console.log('smoke test passed');

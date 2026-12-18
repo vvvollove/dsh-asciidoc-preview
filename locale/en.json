@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "AsciiDoc preview",
-    "description": "Renders .adoc, .asciidoc, and .ad files in the right Sidebar document preview, refreshing as the file changes. Open a file from the workspace list or the preview navigator, then use the pencil button in the preview header to edit the source beside a live preview; save with Ctrl+S or Save. PlantUML blocks in those files render locally without a server. Choose Plain text in the viewer menu to read the source."
+    "description": "Renders .adoc, .asciidoc, and .ad files in the right Sidebar document preview, refreshing as the file changes. Open a file from the workspace list or the preview navigator, then use the pencil button in the preview header to edit the source beside a live preview; save with Ctrl+S or Save. PlantUML blocks in those files render locally without a server, and PlantUML sources (.puml, .plantuml, .iuml, .pu) can be opened directly and edited in the same split editor. Choose Plain text in the viewer menu to read the source."
   }
 }

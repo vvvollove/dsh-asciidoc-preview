@@ -245,7 +245,7 @@ const validBody = {
   assert.equal(test.writes.length, 0)
 }
 
-// 6. Non-AsciiDoc targets are refused.
+// 6. Files outside the editable AsciiDoc and PlantUML source types are refused.
 {
   const test = harness()
   const answer = await test.call({ ...validBody, path: WORKSPACE + '\\notes.txt' })
@@ -367,7 +367,7 @@ const validBody = {
   assert.equal(answer.json.code, 'permission')
 }
 
-// 17. The resolved target itself must still be an AsciiDoc file.
+// 17. The resolved target itself must still be an editable source type.
 {
   const test = harness({
     fs: {
@@ -466,7 +466,7 @@ const validBody = {
   assert.equal(second.json.code, 'outside-workspace')
 }
 
-// 23. Include targets and including files must be AsciiDoc files.
+// 23. Include targets and including files must be AsciiDoc or PlantUML sources.
 {
   const targetSuffix = harness({
     fs: includeFs({
@@ -847,6 +847,44 @@ const validBody = {
   assert.equal(answer.status, 200)
   assert.equal(test.writes.length, 1)
   assert.equal(test.writes[0][1], content)
+}
+
+// 31. The AsciiDoc include route also reads PlantUML sources, so a `[plantuml]`
+// block can use `include::getFaq.puml[]`, and nested includes may be anchored in
+// a `.puml` file. The editor saves a PlantUML source through the same guarded
+// save route as an AsciiDoc document.
+{
+  const test = harness({
+    fs: includeFs({
+      resolve: async (path) => ({
+        targetKey: 'key:' + path,
+        displayPath: path === 'diagram.puml' ? PUML : path,
+      }),
+      readBytes: async (target) => {
+        assert.equal(target.displayPath, PUML)
+        return new TextEncoder().encode('@startuml\nA -> B\n@enduml\n')
+      },
+    }),
+  })
+  const answer = await test.callInclude({ sessionId: SESSION, from: FILE, target: 'diagram.puml' })
+  assert.equal(answer.status, 200)
+  assert.equal(answer.json.path, PUML)
+  assert.equal(answer.json.text, '@startuml\nA -> B\n@enduml\n')
+
+  const nested = harness({ fs: includeFs() })
+  const nestedAnswer = await nested.callInclude({ sessionId: SESSION, from: PUML, target: 'part.adoc' })
+  assert.equal(nestedAnswer.status, 200)
+  assert.equal(nestedAnswer.json.path, PART)
+
+  const saved = harness()
+  const saveAnswer = await saved.call({ ...validBody, path: PUML })
+  assert.equal(saveAnswer.status, 200)
+  assert.equal(saveAnswer.json.ok, true)
+  assert.equal(saved.writes.length, 1)
+  const [saveTarget, saveContent, saveExpected] = saved.writes[0]
+  assert.equal(saveTarget.displayPath, PUML)
+  assert.equal(saveContent, validBody.content)
+  assert.deepEqual(saveExpected, { kind: 'replaceIfVersion', version: 'v1' })
 }
 
 console.log('host save/include/PlantUML-route smoke test passed')

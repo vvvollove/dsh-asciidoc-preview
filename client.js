@@ -1,13 +1,14 @@
 /**
  * Browser half of the AsciiDoc preview plugin.
  *
- * Registers a document renderer for .adoc/.asciidoc/.ad files in the right
+ * Registers document renderers for AsciiDoc files (.adoc/.asciidoc/.ad) and
+ * directly opened PlantUML sources (.puml/.plantuml/.iuml/.pu) in the right
  * Sidebar's document preview. The bytes are read and observed by the preview
- * owner (ui-sidebar-documentpreview), so this module only turns the accumulated
- * source into HTML with the vendored @asciidoctor/core browser build and paints
- * it inside a shadow root. Styles live in that shadow root and use DSH theme
- * tokens, so the result follows the light and dark themes and nothing leaks into
- * the Host page.
+ * owner (ui-sidebar-documentpreview), so this module turns AsciiDoc source into
+ * HTML with the vendored @asciidoctor/core browser build and PlantUML sources
+ * into diagrams with the vendored local engine. Results are painted inside a
+ * shadow root. Styles use DSH theme tokens, so they follow the light and dark
+ * themes and nothing leaks into the Host page.
  */
 window.__ModuleLoader__.load({
   id: 'dsh-asciidoc-preview',
@@ -23,6 +24,10 @@ window.__ModuleLoader__.load({
     const NS = 'asciidocPreview';
     /** File suffixes this renderer claims. */
     const EXTENSIONS = ['adoc', 'asciidoc', 'ad'];
+    /** File suffixes previewed directly as PlantUML diagrams. */
+    const PLANTUML_EXTENSIONS = ['puml', 'plantuml', 'iuml', 'pu'];
+    /** Renderer metadata id and body slot key for a directly opened PlantUML source. */
+    const PLANTUML_ID = ID + '/plantuml';
 
     // The browser builds of @asciidoctor/core and DOMPurify are ES modules with
     // single trailing export statements; scripts/build-client.mjs turns them into
@@ -30927,6 +30932,12 @@ return {
 
     const EN = {
       viewer: 'AsciiDoc',
+      plantumlViewer: 'PlantUML',
+      plantumlEdit: 'Edit PlantUML',
+      plantumlEditorTitle: 'PlantUML editor',
+      plantumlRendering: 'Rendering PlantUML…',
+      plantumlEmpty: 'This PlantUML file has no diagram source yet.',
+      plantumlNotText: 'This PlantUML file is not valid UTF-8 text.',
       rendering: 'Rendering AsciiDoc…',
       empty: 'This file has no AsciiDoc content yet.',
       failed: 'Could not render this AsciiDoc file. Choose “Plain text” in the viewer menu to read the source.',
@@ -30962,7 +30973,7 @@ return {
       clickToSource: 'Click text to jump to its source line',
       includeMissing: 'Include not found: `{target}`',
       includeOutside: 'Include is outside the session workspace: `{target}`',
-      includeUnsupported: 'Only .adoc, .asciidoc, and .ad files can be included: `{target}`',
+      includeUnsupported: 'Only .adoc, .asciidoc, .ad, .puml, .iuml, .plantuml, and .pu files can be included: `{target}`',
       includeRemote: 'Remote includes are not supported: `{target}`',
       includeCycle: 'Include cycle: `{target}`',
       includeDepth: 'Include depth limit exceeded: `{target}`',
@@ -30978,10 +30989,16 @@ return {
       plantumlRemote: 'Remote PlantUML includes are not supported: {target}',
       plantumlTooLarge: 'PlantUML source is too large: {target}',
       plantumlReadFailed: 'Could not read PlantUML source {target}: {message}',
-      plantumlFailed: 'Could not render PlantUML: {message}',
+      plantumlFailed: 'Could not render PlantUML. Check the source, or choose “Plain text” in the viewer menu to read it. Details: {message}',
     };
     const RU = {
       viewer: 'AsciiDoc',
+      plantumlViewer: 'PlantUML',
+      plantumlEdit: 'Редактировать PlantUML',
+      plantumlEditorTitle: 'Редактор PlantUML',
+      plantumlRendering: 'Отрисовка PlantUML…',
+      plantumlEmpty: 'В файле PlantUML пока нет исходника диаграммы.',
+      plantumlNotText: 'Файл PlantUML не является корректным текстом UTF-8.',
       rendering: 'Отрисовка AsciiDoc…',
       empty: 'В файле пока нет содержимого AsciiDoc.',
       failed: 'Не удалось отрисовать файл AsciiDoc. Выберите «Обычный текст» в меню просмотра, чтобы прочитать исходник.',
@@ -31017,7 +31034,7 @@ return {
       clickToSource: 'Клик по тексту — переход к строке исходника',
       includeMissing: 'Не удалось включить файл: `{target}` не найден.',
       includeOutside: 'Файл include вне рабочей области сессии: `{target}`.',
-      includeUnsupported: 'Включать можно только `.adoc`, `.asciidoc` и `.ad`: `{target}`.',
+      includeUnsupported: 'Включать можно только `.adoc`, `.asciidoc`, `.ad`, `.puml`, `.iuml`, `.plantuml` и `.pu`: `{target}`.',
       includeRemote: 'Удалённые include не поддерживаются: `{target}`.',
       includeCycle: 'Циклический include: `{target}`.',
       includeDepth: 'Превышена глубина вложенности include: `{target}`.',
@@ -31033,10 +31050,16 @@ return {
       plantumlRemote: 'Удалённые include внутри PlantUML не поддерживаются: {target}',
       plantumlTooLarge: 'Исходник PlantUML слишком большой: {target}',
       plantumlReadFailed: 'Не удалось прочитать исходник PlantUML {target}: {message}',
-      plantumlFailed: 'Не удалось отрисовать PlantUML: {message}',
+      plantumlFailed: 'Не удалось отрисовать PlantUML. Проверьте исходник или выберите «Обычный текст» в меню просмотра, чтобы прочитать его. Подробности: {message}',
     };
     const ZH = {
       viewer: 'AsciiDoc',
+      plantumlViewer: 'PlantUML',
+      plantumlEdit: '编辑 PlantUML',
+      plantumlEditorTitle: 'PlantUML 编辑器',
+      plantumlRendering: '正在渲染 PlantUML…',
+      plantumlEmpty: '此 PlantUML 文件还没有图表源内容。',
+      plantumlNotText: '此 PlantUML 文件不是有效的 UTF-8 文本。',
       rendering: '正在渲染 AsciiDoc…',
       empty: '此文件还没有 AsciiDoc 内容。',
       failed: '无法渲染此 AsciiDoc 文件。请在查看器菜单中选择“纯文本”以阅读源文件。',
@@ -31072,7 +31095,7 @@ return {
       clickToSource: '点击文本跳转到源文件行',
       includeMissing: '找不到要包含的文件：`{target}`',
       includeOutside: '包含文件在会话工作区之外：`{target}`',
-      includeUnsupported: '只能包含 .adoc、.asciidoc 和 .ad 文件：`{target}`',
+      includeUnsupported: '只能包含 .adoc、.asciidoc、.ad、.puml、.iuml、.plantuml 和 .pu 文件：`{target}`',
       includeRemote: '不支持远程包含：`{target}`',
       includeCycle: '包含循环：`{target}`',
       includeDepth: '包含深度超出限制：`{target}`',
@@ -31088,7 +31111,7 @@ return {
       plantumlRemote: '不支持 PlantUML 中的远程 include：{target}',
       plantumlTooLarge: 'PlantUML 源文件过大：{target}',
       plantumlReadFailed: '无法读取 PlantUML 源文件 {target}：{message}',
-      plantumlFailed: '无法渲染 PlantUML：{message}',
+      plantumlFailed: '无法渲染 PlantUML。请检查源内容，或在查看器菜单中选择“纯文本”阅读源文件。详细信息：{message}',
     };
 
     // A fragment, not a standalone page: the preview pane already supplies the
@@ -32223,7 +32246,7 @@ return {
      * @returns {string} an inline diagram error block.
      */
     function plantUmlErrorHtml(message) {
-      return '<div class="plantuml-error" role="note">' + escapeHtmlText(message) + '</div>';
+      return '<div class="plantuml-error" role="alert">' + escapeHtmlText(message) + '</div>';
     }
 
     /**
@@ -33154,6 +33177,24 @@ return {
     }
 
     /**
+     * Decode the path carried by a session file address. This is the fallback
+     * anchor for local PlantUML `!include` paths before metadata arrives, or
+     * when the provider does not report an absolute path.
+     * @param {string} address - `dsh-resource://file/session/<id>/<path>`.
+     * @returns {string | undefined} the decoded path.
+     */
+    function pathOfAddress(address) {
+      if (typeof address !== 'string') return undefined;
+      const match = /^dsh-resource:\/\/file\/session\/[^/]+\/(.*)$/.exec(address);
+      if (match === null || match[1].length === 0) return undefined;
+      try {
+        return match[1].split('/').map((segment) => decodeURIComponent(segment)).join('/');
+      } catch (error) {
+        return undefined;
+      }
+    }
+
+    /**
      * Whether the current DSH theme resolves to the dark palette.
      * @returns {boolean} true in dark mode.
      */
@@ -33962,10 +34003,16 @@ return {
                 className: 'dsh-adoc-pane dsh-adoc-preview',
                 style: { flex: previewFlex },
                 title: t('clickToSource'),
+                'aria-busy': converted.pending ? 'true' : 'false',
               },
                 converted.error !== null
-                  ? h('p', { style: MESSAGE_STYLE }, t('failed'))
-                  : h(ShadowDocument, { html: converted.html, onSource }),
+                  ? h('p', { style: MESSAGE_STYLE, role: 'alert' }, t('failed'))
+                  : h('div', null,
+                    converted.pending
+                      ? h('p', { style: MESSAGE_STYLE, role: 'status' }, t('rendering'))
+                      : null,
+                    h(ShadowDocument, { html: converted.html, onSource }),
+                  ),
               )
               : null,
           )
@@ -34007,7 +34054,9 @@ return {
         if (edit.dirty && !window.confirm(t('discard'))) return;
         clearEdit(tab.id);
       };
-      const label = edit.active ? t('backToPreview') : t('edit');
+      const label = edit.active
+        ? t('backToPreview')
+        : (typeof props.editLabel === 'string' && props.editLabel.length > 0 ? props.editLabel : t('edit'));
       return h('button', {
         type: 'button',
         className: 'dsh-adoc-tool',
@@ -34044,6 +34093,17 @@ return {
         h('path', { d: 'M10.5 2.5l3 3L6 13H3v-3z' }),
         h('path', { d: 'M9 4l3 3' }),
         ));
+    }
+
+    /**
+     * The PlantUML viewer's Edit toggle; it shares the edit state machinery and
+     * only localizes the tooltip for the non-editing state.
+     * @param {object} props - the slot's locale `t` and tab hook.
+     * @returns {React.ReactElement} the same toolbar button with PlantUML wording.
+     */
+    function PlantUmlEditAction(props) {
+      const t = typeof props.t === 'function' ? props.t : (key) => EN[key] || key;
+      return h(EditAction, { ...props, editLabel: t('plantumlEdit') });
     }
 
     /**
@@ -34099,8 +34159,705 @@ return {
     }
 
     /**
-     * Register the dictionaries, the .adoc renderer, its keyed body, and the
-     * header Edit toggle.
+     * Render one PlantUML source file through the shared hidden iframe and
+     * return its image block together with the files it read.
+     * @param {{ source: string, sessionId: string, mainPath: string, t: Function, signal?: AbortSignal, dark?: boolean, plantumlRenderer?: Function, plantumlCache?: Map<string, object> }} input - render input.
+     * @returns {Promise<{ html: string, files: Array<{ path: string, version: string }> }>} image block HTML and watched files.
+     */
+    async function renderPlantUmlDocument(input) {
+      const context = createIncludeContext(input.sessionId, input.mainPath, input.t, input.signal, {
+        dark: input.dark === true,
+        plantumlRenderer: input.plantumlRenderer,
+        plantumlCache: input.plantumlCache,
+      });
+      const html = await renderPlantUmlDiagram(context, input.source, input.mainPath);
+      return {
+        html,
+        files: Array.from(context.files, ([path, version]) => ({ path, version })),
+      };
+    }
+
+    /**
+     * Render a directly opened PlantUML source. The renderer becomes available
+     * only after the preview owner supplies the file's bytes and Host path; a
+     * revision bump re-renders after a watched local `!include` changes.
+     * @param {string | null} source - decoded UTF-8 PlantUML source.
+     * @param {string | undefined} sessionId - authorizing session.
+     * @param {string | undefined} mainPath - absolute path of the PlantUML file.
+     * @param {Function} t - locale lookup.
+     * @param {boolean} dark - whether the active theme is dark.
+     * @param {number} revision - changes after a watched dependency version changes.
+     * @returns {{ html: string, files: Array<{ path: string, version: string }>, pending: boolean }} render state.
+     */
+    function usePlantUmlDocument(source, sessionId, mainPath, t, dark, revision) {
+      const [state, setState] = React.useState({ html: '', files: [], pending: true });
+      React.useEffect(() => {
+        if (typeof source !== 'string' || source.trim().length === 0
+          || typeof sessionId !== 'string' || sessionId.length === 0
+          || typeof mainPath !== 'string' || mainPath.length === 0) {
+          return undefined;
+        }
+        let cancelled = false;
+        const controller = new AbortController();
+        setState((current) => ({ html: current.html, files: current.files, pending: true }));
+        renderPlantUmlDocument({
+          source,
+          sessionId,
+          mainPath,
+          t,
+          signal: controller.signal,
+          dark: dark === true,
+          plantumlCache: plantUmlHtmlCache,
+        }).then(
+          (result) => {
+            if (cancelled) return;
+            setState({ html: result.html, files: result.files, pending: false });
+          },
+          (error) => {
+            if (cancelled) return;
+            setState({
+              html: plantUmlErrorHtml(t('plantumlFailed', {
+                message: messageOf(error) || t('plantumlUnavailable'),
+              })),
+              files: [],
+              pending: false,
+            });
+          },
+        );
+        return () => {
+          cancelled = true;
+          controller.abort();
+        };
+      }, [source, sessionId, mainPath, t, dark, revision]);
+      return state;
+    }
+
+    /**
+     * The split editor for a directly opened PlantUML source: a textarea beside
+     * the live diagram. File loading, saving, conflict handling, layout, and
+     * status mirror AsciiDocEditor; only the preview renderer differs.
+     * @param {object} props - tab, edit state, session, path, observed version, locale `t`.
+     * @returns {React.ReactElement} the editor surface.
+     */
+    function PlantUmlEditor(props) {
+      const { tab, edit, sessionId, resourceAddress, useResource, t, dark } = props;
+      const meta = useResource(resourceAddress);
+      const value = meta !== null && meta !== undefined ? meta.value : undefined;
+      const absolutePath = value !== undefined && value !== null && typeof value.absolutePath === 'string'
+        ? value.absolutePath
+        : undefined;
+      const observedVersion = value !== undefined && value !== null && typeof value.version === 'string'
+        ? value.version
+        : undefined;
+      // The workspace provider reports the complete file size when the backend
+      // knows it. Refuse an oversize edit before downloading the bytes; the
+      // read result still checks the size as a fallback for providers without it.
+      const declaredBytes = value !== undefined && value !== null && typeof value.bytes === 'number'
+        ? value.bytes
+        : undefined;
+      const session = sessionOfAddress(resourceAddress) || sessionId;
+      const [mode, setMode] = React.useState('split');
+      const [ratio, setRatio] = React.useState(0.5);
+      const [wide, setWide] = React.useState(false);
+      const [cursor, setCursor] = React.useState({ line: 1, column: 1 });
+      const containerRef = React.useRef(null);
+      const textareaRef = React.useRef(null);
+      const saveAbort = React.useRef(null);
+      const observedRef = React.useRef(observedVersion);
+      observedRef.current = observedVersion;
+      const [includeRevision, setIncludeRevision] = React.useState(0);
+      const knownIncludes = React.useRef(new Map());
+      const mainPath = absolutePath !== undefined
+        ? absolutePath
+        : (edit.phase === 'ready' && edit.path.length > 0 ? edit.path : pathOfAddress(resourceAddress));
+      const [previewSource, setPreviewSource] = React.useState(edit.phase === 'ready' ? edit.text : '');
+      const wasPreviewing = React.useRef(false);
+      const livePreview = edit.phase === 'ready' && mode !== 'edit';
+      React.useEffect(() => {
+        if (!livePreview) {
+          wasPreviewing.current = false;
+          return undefined;
+        }
+        if (!wasPreviewing.current) {
+          wasPreviewing.current = true;
+          setPreviewSource(edit.text);
+          return undefined;
+        }
+        const timer = setTimeout(() => setPreviewSource(edit.text), 220);
+        return () => clearTimeout(timer);
+      }, [edit.text, livePreview]);
+      const rendered = usePlantUmlDocument(
+        livePreview ? previewSource : null,
+        session,
+        mainPath,
+        t,
+        dark,
+        includeRevision,
+      );
+      const previewEmpty = edit.text.trim().length === 0;
+      const previewUpdating = livePreview
+        && !previewEmpty
+        && (rendered.pending || previewSource !== edit.text);
+      React.useEffect(() => {
+        for (const file of rendered.files) knownIncludes.current.set(file.path, file.version);
+      }, [rendered.files]);
+      const onIncludeVersion = React.useCallback((path, version) => {
+        if (knownIncludes.current.get(path) === version) return;
+        knownIncludes.current.set(path, version);
+        clearPlantUmlHtmlCache();
+        setIncludeRevision((current) => current + 1);
+      }, []);
+      const lineCount = React.useMemo(
+        () => (edit.text.length === 0 ? 0 : edit.text.split('\n').length),
+        [edit.text],
+      );
+
+      // Read the whole file when the action enters edit mode.
+      React.useEffect(() => {
+        if (edit.phase !== 'loading' || absolutePath === undefined) return undefined;
+        if (declaredBytes !== undefined && declaredBytes > MAX_EDIT_BYTES) {
+          updateEdit(tab.id, {
+            phase: 'error',
+            saving: false,
+            error: t('tooLarge'),
+            errorKind: 'load',
+          });
+          return undefined;
+        }
+        const controller = new AbortController();
+        readWholeFile(session, absolutePath, controller.signal).then(
+          (result) => {
+            if (controller.signal.aborted) return;
+            // Textarea values are LF-only; keep the file's BOM and uniform EOL for save.
+            const hasBom = result.text.charCodeAt(0) === 0xFEFF;
+            const source = hasBom ? result.text.slice(1) : result.text;
+            const eol = source.includes('\r\n') ? '\r\n' : '\n';
+            const text = eol === '\n' ? source : source.replace(/\r\n/g, '\n');
+            updateEdit(tab.id, {
+              phase: 'ready',
+              text,
+              original: text,
+              version: result.version,
+              path: result.absolutePath || absolutePath,
+              observed: result.version,
+              eol,
+              bom: hasBom,
+              saving: false,
+              dirty: false,
+              external: false,
+              absent: false,
+              error: '',
+              errorKind: '',
+            });
+          },
+          (error) => {
+            if (controller.signal.aborted) return;
+            const tooLarge = error !== null && typeof error === 'object' && error.code === 'too-large';
+            updateEdit(tab.id, {
+              phase: 'error',
+              saving: false,
+              error: tooLarge ? t('tooLarge') : messageOf(error),
+              errorKind: 'load',
+            });
+          },
+        );
+        return () => controller.abort();
+      }, [edit.phase, absolutePath, session, sessionId, tab.id, declaredBytes]);
+
+      // If the file metadata never arrives, do not leave the pane on "Reading…".
+      React.useEffect(() => {
+        if (edit.phase !== 'loading' || absolutePath !== undefined) return undefined;
+        const timer = setTimeout(() => {
+          updateEdit(tab.id, { phase: 'error', error: t('loadFailedTitle'), errorKind: 'load' });
+        }, 5000);
+        return () => clearTimeout(timer);
+      }, [edit.phase, absolutePath, tab.id, t]);
+
+      // The preview owner already observes the file; its metadata version is the
+      // external-change signal, with no second watcher. Read the live store so a
+      // keystroke between commit and effect cannot be treated as clean.
+      React.useEffect(() => {
+        if (typeof observedVersion !== 'string' || observedVersion.length === 0) return;
+        const current = editStateOf(tab.id);
+        if (current.phase !== 'ready' || observedVersion === current.observed) return;
+        updateEdit(tab.id, { observed: observedVersion });
+        if (observedVersion === current.version) return;
+        if (current.dirty) updateEdit(tab.id, { external: true, absent: false });
+        else updateEdit(tab.id, { phase: 'loading' });
+      }, [observedVersion, tab.id]);
+
+      // A resource failure for a removed file marks the banner as deletion, not
+      // just a version change.
+      const failureCode = meta !== null && meta !== undefined
+        && meta.failure !== null && meta.failure !== undefined
+        && typeof meta.failure.code === 'string'
+        ? meta.failure.code
+        : '';
+      React.useEffect(() => {
+        if (failureCode !== 'workspace-file/not-found') return;
+        if (editStateOf(tab.id).phase === 'ready') {
+          updateEdit(tab.id, { external: true, absent: true });
+        }
+      }, [failureCode, tab.id]);
+
+      // Track the pane width so a narrow Sidebar stacks instead of squeezing.
+      React.useEffect(() => {
+        const container = containerRef.current;
+        if (container === null) return undefined;
+        if (typeof ResizeObserver !== 'function') {
+          setWide(container.clientWidth >= 700);
+          return undefined;
+        }
+        const observer = new ResizeObserver((entries) => {
+          const entry = entries[0];
+          setWide((entry === undefined ? container.clientWidth : entry.contentRect.width) >= 700);
+        });
+        observer.observe(container);
+        return () => observer.disconnect();
+      }, [edit.phase, mode]);
+
+      // Focus the source once it is ready.
+      React.useEffect(() => {
+        if (edit.phase !== 'ready') return;
+        const textarea = textareaRef.current;
+        if (textarea !== null) textarea.focus();
+      }, [edit.phase, mode]);
+
+      // The preview owner may unmount this editor when its content resets after
+      // our own save; only tab disposal aborts an in-flight save.
+      React.useEffect(() => {
+        const signal = tab.signal;
+        if (signal === undefined || signal === null) return undefined;
+        const onAbort = () => {
+          if (saveAbort.current !== null) saveAbort.current.abort();
+        };
+        if (signal.aborted) onAbort();
+        else signal.addEventListener('abort', onAbort, { once: true });
+        return () => signal.removeEventListener('abort', onAbort);
+      }, [tab.signal]);
+
+      const save = React.useCallback(async (force) => {
+        const current = editStateOf(tab.id);
+        if (current.phase !== 'ready' || current.saving || current.path.length === 0) return;
+        // The Save button is disabled while clean, but Ctrl+S reaches this path
+        // directly; do not rewrite the file and churn its version for no change.
+        if (force !== true && !current.dirty) return;
+        updateEdit(tab.id, { saving: true });
+        const controller = new AbortController();
+        saveAbort.current = controller;
+        const dead = () => controller.signal.aborted
+          || (tab.signal !== undefined && tab.signal !== null && tab.signal.aborted);
+        try {
+          let content = current.eol === '\n' ? current.text : current.text.replace(/\n/g, current.eol);
+          if (current.bom) content = '\uFEFF' + content;
+          const result = await postSave({
+            sessionId: session,
+            path: current.path,
+            content,
+            version: force === true ? undefined : current.version,
+            force: force === true,
+          }, controller.signal);
+          if (dead()) return;
+          const version = typeof result.version === 'string' && result.version.length > 0
+            ? result.version
+            : current.version;
+          const live = editStateOf(tab.id);
+          updateEdit(tab.id, {
+            original: current.text,
+            version,
+            observed: observedRef.current === undefined ? version : observedRef.current,
+            dirty: live.text !== current.text,
+            saving: false,
+            external: false,
+            absent: false,
+            error: '',
+            errorKind: '',
+          });
+        } catch (error) {
+          if (dead()) return;
+          const code = error !== null && typeof error === 'object' && typeof error.code === 'string' ? error.code : '';
+          if (code === 'stale') {
+            updateEdit(tab.id, { saving: false, external: true, error: t('conflict'), errorKind: 'save' });
+          } else if (code === 'denied') {
+            updateEdit(tab.id, { saving: false, error: t('readOnly'), errorKind: 'save' });
+          } else if (code === 'permission') {
+            updateEdit(tab.id, { saving: false, error: t('permissionDenied'), errorKind: 'save' });
+          } else if (code === 'not-found') {
+            updateEdit(tab.id, {
+              saving: false, external: true, absent: true, error: t('fileGone'), errorKind: 'save',
+            });
+          } else {
+            updateEdit(tab.id, { saving: false, error: messageOf(error) || t('saveFailed'), errorKind: 'save' });
+          }
+        } finally {
+          if (saveAbort.current === controller) saveAbort.current = null;
+        }
+      }, [session, tab.id, tab.signal, t]);
+
+      // Ctrl/Cmd+S is handled by the editor surface's own keydown below, so it
+      // cannot swallow the shortcut in another pane or the rest of the app.
+      const onChange = (event) => {
+        const value = event.target.value;
+        const current = editStateOf(tab.id);
+        updateEdit(tab.id, { text: value, dirty: value !== current.original, error: '', errorKind: '' });
+      };
+
+      const onSourceKeyDown = (event) => {
+        if (event.key === 'Escape') {
+          event.currentTarget.blur();
+          return;
+        }
+        if (event.key !== 'Tab') return;
+        event.preventDefault();
+        const textarea = event.currentTarget;
+        const start = textarea.selectionStart;
+        const end = textarea.selectionEnd;
+        const current = editStateOf(tab.id);
+        const next = current.text.slice(0, start) + '  ' + current.text.slice(end);
+        updateEdit(tab.id, { text: next, dirty: next !== current.original, error: '', errorKind: '' });
+        window.requestAnimationFrame(() => {
+          const element = textareaRef.current;
+          if (element !== null) element.setSelectionRange(start + 2, start + 2);
+        });
+      };
+
+      const updateCursor = () => {
+        const textarea = textareaRef.current;
+        if (textarea === null) return;
+        const before = textarea.value.slice(0, textarea.selectionStart);
+        const lines = before.split('\n');
+        setCursor({ line: lines.length, column: lines[lines.length - 1].length + 1 });
+      };
+
+      const reload = () => {
+        const current = editStateOf(tab.id);
+        if (current.dirty && !window.confirm(t('reloadDiscard'))) return;
+        updateEdit(tab.id, { phase: 'loading', external: false, absent: false, error: '', errorKind: '' });
+      };
+
+      const startDrag = (event) => {
+        event.preventDefault();
+        const container = containerRef.current;
+        if (container === null) return;
+        const rect = container.getBoundingClientRect();
+        const horizontal = !wide;
+        const move = (pointer) => {
+          const value = horizontal
+            ? (pointer.clientY - rect.top) / Math.max(1, rect.height)
+            : (pointer.clientX - rect.left) / Math.max(1, rect.width);
+          setRatio(Math.min(0.8, Math.max(0.2, value)));
+        };
+        const stop = () => {
+          window.removeEventListener('pointermove', move);
+          window.removeEventListener('pointerup', stop);
+          window.removeEventListener('pointercancel', stop);
+        };
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', stop, { once: true });
+        window.addEventListener('pointercancel', stop, { once: true });
+      };
+
+      const ready = edit.phase === 'ready';
+      const split = mode === 'split';
+      const editorFlex = split ? ratio + ' 1 0' : '1 1 0';
+      const previewFlex = split ? (1 - ratio) + ' 1 0' : '1 1 0';
+      const segments = [
+        ['split', t('modeSplit')],
+        ['edit', t('modeEdit')],
+        ['preview', t('modePreview')],
+      ];
+
+      return h('div', {
+        className: 'dsh-adoc-editor',
+        'data-plantuml-editor': '',
+        onKeyDown: (event) => {
+          if ((event.ctrlKey || event.metaKey) && String(event.key).toLowerCase() === 's') {
+            event.preventDefault();
+            void save(false);
+          }
+        },
+      },
+        h('div', { className: 'dsh-adoc-editor-toolbar' },
+          h('span', {
+            className: 'dsh-adoc-dot',
+            'data-dirty': edit.dirty ? '' : undefined,
+            title: edit.dirty ? t('unsaved') : t('saved'),
+          }),
+          h('span', { className: 'dsh-adoc-spacer' }),
+          h('div', { className: 'dsh-adoc-seg', role: 'group', 'aria-label': t('plantumlEditorTitle') },
+            segments.map(([id, label]) => h('button', {
+              key: id,
+              type: 'button',
+              'aria-pressed': mode === id ? 'true' : 'false',
+              onClick: () => setMode(id),
+            }, label)),
+          ),
+          h('button', {
+            type: 'button',
+            className: 'dsh-adoc-btn dsh-adoc-btn-primary',
+            disabled: !ready || !edit.dirty || edit.saving,
+            'aria-keyshortcuts': 'Control+S',
+            onClick: () => { void save(false); },
+          }, edit.saving ? t('saving') : t('save')),
+        ),
+        edit.external ? h('div', { className: 'dsh-adoc-banner' },
+          h('span', null, edit.absent ? t('fileGone') : t('fileChanged')),
+          h('button', { type: 'button', className: 'dsh-adoc-btn', onClick: reload }, t('reload')),
+          edit.dirty && !edit.absent
+            ? h('button', {
+              type: 'button',
+              className: 'dsh-adoc-btn',
+              onClick: () => {
+                if (!window.confirm(t('overwriteConfirm'))) return;
+                void save(true);
+              },
+            }, t('overwrite'))
+            : null,
+        ) : null,
+        edit.errorKind === 'save' && edit.error
+          ? h('div', { className: 'dsh-adoc-banner dsh-adoc-banner-error' },
+            h('span', null, edit.error),
+            h('button', {
+              type: 'button',
+              className: 'dsh-adoc-btn',
+              onClick: () => updateEdit(tab.id, { error: '', errorKind: '' }),
+            }, t('dismiss')),
+          )
+          : null,
+        edit.phase === 'loading'
+          ? h('div', { className: 'dsh-adoc-center' }, t('reading'))
+          : null,
+        edit.phase === 'error'
+          ? h('div', { className: 'dsh-adoc-center' },
+            h('p', { style: { margin: 0 } }, t('loadFailedTitle')),
+            edit.error ? h('p', { style: { margin: 0 } }, edit.error) : null,
+            h('button', {
+              type: 'button',
+              className: 'dsh-adoc-btn',
+              onClick: () => updateEdit(tab.id, { phase: 'loading', error: '', errorKind: '' }),
+            }, t('retry')),
+          )
+          : null,
+        ready
+          ? h('div', {
+            ref: containerRef,
+            className: 'dsh-adoc-split',
+            style: { flexDirection: wide ? 'row' : 'column' },
+          },
+            mode !== 'preview'
+              ? h('div', { className: 'dsh-adoc-pane', style: { flex: editorFlex } },
+                h('textarea', {
+                  ref: textareaRef,
+                  className: 'dsh-adoc-textarea',
+                  value: edit.text,
+                  onChange,
+                  onKeyDown: onSourceKeyDown,
+                  onSelect: updateCursor,
+                  onClick: updateCursor,
+                  onKeyUp: updateCursor,
+                  spellCheck: false,
+                  autoCapitalize: 'off',
+                  autoCorrect: 'off',
+                  'aria-label': t('plantumlEditorTitle'),
+                }),
+              )
+              : null,
+            split
+              ? h('div', {
+                className: 'dsh-adoc-divider',
+                'data-orientation': wide ? 'vertical' : 'horizontal',
+                role: 'separator',
+                tabIndex: 0,
+                'aria-orientation': wide ? 'vertical' : 'horizontal',
+                'aria-label': t('splitRatio'),
+                'aria-valuenow': Math.round(ratio * 100),
+                'aria-valuemin': 20,
+                'aria-valuemax': 80,
+                onPointerDown: startDrag,
+                onKeyDown: (event) => {
+                  const step = event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+                    ? -0.02
+                    : event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 0.02 : 0;
+                  if (step === 0) return;
+                  event.preventDefault();
+                  setRatio((current) => Math.min(0.8, Math.max(0.2, current + step)));
+                },
+              })
+              : null,
+            mode !== 'edit'
+              ? h('div', {
+                className: 'dsh-adoc-pane dsh-adoc-preview',
+                style: { flex: previewFlex },
+                'aria-busy': previewUpdating ? 'true' : 'false',
+              },
+                previewEmpty
+                  ? h('p', { style: MESSAGE_STYLE }, t('plantumlEmpty'))
+                  : h('div', null,
+                    previewUpdating
+                      ? h('p', { style: MESSAGE_STYLE, role: 'status' }, t('plantumlRendering'))
+                      : null,
+                    h('div', { style: { display: rendered.html.length === 0 ? 'none' : 'block' } },
+                      h(ShadowDocument, { html: rendered.html }),
+                    ),
+                  ),
+              )
+              : null,
+          )
+          : null,
+        ready
+          ? h(IncludeWatchers, {
+            session,
+            files: rendered.files,
+            useResource,
+            onVersion: onIncludeVersion,
+          })
+          : null,
+        ready
+          ? h('div', { className: 'dsh-adoc-status', role: 'status', 'aria-live': 'polite' },
+            h('span', null, t('lines', { count: lineCount })),
+            h('span', null, t('cursor', { line: cursor.line, col: cursor.column })),
+            h('span', { className: 'dsh-adoc-spacer' }),
+            h('span', null, edit.dirty ? t('unsaved') : t('saved')),
+          )
+          : null,
+      );
+    }
+
+    /**
+     * Read-only direct view of a `.puml`/`.plantuml`/`.iuml`/`.pu` file. The
+     * preview owner supplies complete UTF-8 bytes; the local PlantUML engine
+     * renders them into the same sanitized shadow document used for diagrams
+     * inside AsciiDoc. Plain text stays available in the viewer menu.
+     * @param {object} props - document content, resource hooks, theme, and locale `t`.
+     * @returns {React.ReactElement} the rendered diagram or its status message.
+     */
+    function PlantUmlViewer(props) {
+      const t = typeof props.t === 'function' ? props.t : (key) => EN[key] || key;
+      const dark = props.dark === true;
+      const meta = props.useResource(props.resourceAddress);
+      const value = meta !== null && meta !== undefined ? meta.value : undefined;
+      const absolutePath = value !== undefined && value !== null
+        && typeof value.absolutePath === 'string' && value.absolutePath.length > 0
+        ? value.absolutePath
+        : undefined;
+      const mainPath = absolutePath !== undefined ? absolutePath : pathOfAddress(props.resourceAddress);
+      const session = sessionOfAddress(props.resourceAddress) || props.sessionId;
+      const data = props.content !== undefined && props.content !== null && props.content.kind === 'bytes'
+        ? props.content.data
+        : undefined;
+      const decoded = React.useMemo(() => {
+        if (data === undefined) return { state: 'loading' };
+        try {
+          return { state: 'ready', text: new TextDecoder('utf-8', { fatal: true }).decode(data) };
+        } catch (error) {
+          return { state: 'error' };
+        }
+      }, [data]);
+      const [revision, setRevision] = React.useState(0);
+      const knownFiles = React.useRef(new Map());
+      const rendered = usePlantUmlDocument(
+        decoded.state === 'ready' ? decoded.text : null,
+        session,
+        mainPath,
+        t,
+        dark,
+        revision,
+      );
+      React.useEffect(() => {
+        for (const file of rendered.files) knownFiles.current.set(file.path, file.version);
+      }, [rendered.files]);
+      const onFileVersion = React.useCallback((path, version) => {
+        if (knownFiles.current.get(path) === version) return;
+        knownFiles.current.set(path, version);
+        clearPlantUmlHtmlCache();
+        setRevision((current) => current + 1);
+      }, []);
+      const wrapper = {
+        style: WRAPPER_STYLE,
+        'data-plantuml-preview': '',
+      };
+      if (decoded.state === 'error') {
+        return h('div', { ...wrapper, role: 'alert' },
+          h('p', { style: MESSAGE_STYLE }, t('plantumlNotText')));
+      }
+      if (decoded.state === 'loading') {
+        return h('div', { ...wrapper, 'aria-busy': 'true' },
+          h('p', { style: MESSAGE_STYLE }, t('plantumlRendering')));
+      }
+      if (decoded.text.trim().length === 0) {
+        return h('div', wrapper,
+          h('p', { style: MESSAGE_STYLE }, t('plantumlEmpty')));
+      }
+      const showRendering = rendered.pending && rendered.html.length === 0;
+      return h('div', { ...wrapper, 'aria-busy': rendered.pending ? 'true' : 'false' },
+        h(IncludeWatchers, {
+          session,
+          files: rendered.files,
+          useResource: props.useResource,
+          onVersion: onFileVersion,
+        }),
+        showRendering ? h('p', { style: MESSAGE_STYLE }, t('plantumlRendering')) : null,
+        h('div', { style: { display: rendered.html.length === 0 ? 'none' : 'block' } },
+          h(ShadowDocument, { html: rendered.html }),
+        ),
+      );
+    }
+
+    /**
+     * The direct PlantUML document body: the read-only diagram view by default,
+     * the split editor when the header toggle is active. Mirrors AsciiDocBody's
+     * tab-disposal cleanup and dark-theme subscription.
+     * @param {object} props - the preview owner's content, hooks, and locale `t`.
+     * @returns {React.ReactElement} the viewer or split editor.
+     */
+    function PlantUmlDocument(props) {
+      const t = typeof props.t === 'function' ? props.t : (key) => EN[key] || key;
+      const { tab } = props.useTabInfo();
+      const edit = useEditState(tab.id);
+      const dark = useDarkTheme();
+
+      // Clear the draft when the tab itself is disposed, not on a tab switch.
+      React.useEffect(() => {
+        const signal = tab.signal;
+        if (signal === undefined || signal === null) return undefined;
+        const onAbort = () => clearEdit(tab.id);
+        if (signal.aborted) {
+          clearEdit(tab.id);
+          return undefined;
+        }
+        signal.addEventListener('abort', onAbort, { once: true });
+        return () => {
+          signal.removeEventListener('abort', onAbort);
+          if (signal.aborted) clearEdit(tab.id);
+        };
+      }, [tab.id, tab.signal]);
+
+      return h(React.Fragment, null,
+        h(EditorStyles),
+        edit.active
+          ? h(PlantUmlEditor, {
+            tab,
+            edit,
+            sessionId: props.sessionId,
+            resourceAddress: props.resourceAddress,
+            useResource: props.useResource,
+            t,
+            dark,
+          })
+          : h(PlantUmlViewer, {
+            content: props.content,
+            t,
+            sessionId: props.sessionId,
+            resourceAddress: props.resourceAddress,
+            useResource: props.useResource,
+            dark,
+          }),
+      );
+    }
+
+    /**
+     * Register the dictionaries, the AsciiDoc and PlantUML renderers, their keyed
+     * bodies, and their header Edit toggles.
      * @param {object} ctx - the plugin's client context.
      */
     function apply(ctx) {
@@ -34136,6 +34893,31 @@ return {
         'asciidoc-preview: edit action',
       );
       ctx.effect(
+        () => ctx.documentPreviews.register({
+          id: PLANTUML_ID,
+          extensions: PLANTUML_EXTENSIONS,
+          priority: 'extension',
+          title: () => t('plantumlViewer'),
+          loading: 'bytes-complete',
+          wrap: false,
+        }),
+        'asciidoc-preview: PlantUML document renderer',
+      );
+      ctx.effect(
+        () => ctx.slots.inject('sidebar.right.tab.document', () => ctx.slots.register(
+          { name: 'sidebar.right.tab.document', key: PLANTUML_ID, locale: NS },
+          PlantUmlDocument,
+        )),
+        'asciidoc-preview: PlantUML document body',
+      );
+      ctx.effect(
+        () => ctx.slots.inject('sidebar.right.tab.document.action', () => ctx.slots.register(
+          { name: 'sidebar.right.tab.document.action', key: PLANTUML_ID, locale: NS },
+          PlantUmlEditAction,
+        )),
+        'asciidoc-preview: PlantUML edit action',
+      );
+      ctx.effect(
         () => () => {
           plantUmlRenderer.dispose();
           clearPlantUmlHtmlCache();
@@ -34149,6 +34931,7 @@ return {
       apply,
       __test: {
         convertSource,
+        renderPlantUmlDocument,
         sanitize,
         sessionFileAddress,
         parseIncludeFilters,

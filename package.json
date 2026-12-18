@@ -1,7 +1,7 @@
 {
   "name": "dsh-asciidoc-preview",
-  "version": "1.2.0",
-  "description": "Renders AsciiDoc files (.adoc, .asciidoc, .ad) in the DeepSeek Harness Web right Sidebar document preview, with includes, local PlantUML diagrams, a split live editor, click-to-source, and sandboxed saving.",
+  "version": "1.3.0",
+  "description": "Renders AsciiDoc files (.adoc, .asciidoc, .ad) and PlantUML sources (.puml, .plantuml, .iuml, .pu) in the DeepSeek Harness Web right Sidebar document preview, with includes, local PlantUML diagrams, a split live editor, click-to-source, and sandboxed saving.",
   "license": "MIT",
   "author": "vvvollove",
   "homepage": "https://github.com/vvvollove/dsh-asciidoc-preview#readme",

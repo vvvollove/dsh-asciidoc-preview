@@ -1,0 +1,19 @@
+@startuml
+title Схема работы FAQ
+
+autonumber
+
+actor "Пользователь" as User
+participant "Интерфейс" as UI
+participant "Сервис FAQ" as FAQ
+database "Хранилище" as DB
+
+User -> UI: Открывает раздел «Вопросы»
+UI -> FAQ: Запрашивает список вопросов
+FAQ -> DB: Читает опубликованные вопросы
+DB --> FAQ: Список вопросов
+FAQ --> UI: Данные FAQ
+UI --> User: Показывает ответы
+
+note over FAQ: Ответы кешируются после публикации
+@enduml

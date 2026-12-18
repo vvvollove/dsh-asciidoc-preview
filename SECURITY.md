@@ -31,9 +31,11 @@ POST /asciidoc-preview/include
 - Only `POST` with `application/json` and a small bounded body is accepted. The
   payload names a live session, the including file, and one include target.
 - Both files must resolve inside that session's current working directory, be
-  regular files, and end in `.adoc`, `.asciidoc`, or `.ad`. Paths are resolved
-  through `fs.resolve`, so symlink and `..` escapes fail the same containment
-  check.
+  regular files, and end in `.adoc`, `.asciidoc`, `.ad`, `.puml`, `.iuml`,
+  `.plantuml`, or `.pu`. PlantUML sources are accepted because a `[plantuml]`
+  block may pull its diagram text through `include::diagram.puml[]`. Paths are
+  resolved through `fs.resolve`, so symlink and `..` escapes fail the same
+  containment check.
 - Raw paths with a Windows UNC/device prefix (`\\server\share`, `//server/share`,
   `\\?\`, `\\.\`) are refused before `fs.resolve` unless the path lies under a
   workspace that is itself rooted on that trusted prefix. This prevents a raw
@@ -59,8 +61,10 @@ POST /asciidoc-preview/include
 ## The PlantUML renderer and source route
 
 The renderer is a hidden same-origin iframe served from the plugin's fixed asset
-route. `plantuml::` targets and local `!include` / `!includesub` / local-folder
-`!theme` files are read through:
+route. It serves both diagrams embedded in AsciiDoc and PlantUML files opened
+directly; the preview owner reads a directly opened file's bytes through its
+normal document reader. `plantuml::` targets and local `!include` / `!includesub`
+/ local-folder `!theme` files from either path are read through:
 
 ```text
 POST /asciidoc-preview/plantuml/source
@@ -123,8 +127,9 @@ It is intentionally narrow:
   version. `force: true` is an explicit user-chosen overwrite and still passes
   the checks below.
 - The path must resolve inside that session's current working directory, be a
-  regular file, and end in `.adoc`, `.asciidoc`, or `.ad`. The UNC/device
-  pre-check runs before resolution here too.
+  regular file, and end in `.adoc`, `.asciidoc`, `.ad`, `.puml`, `.iuml`,
+  `.plantuml`, or `.pu`. The same route saves directly opened PlantUML sources.
+  The UNC/device pre-check runs before resolution here too.
 - The write is atomic (`fs.writeText`) and guarded by the source version; a
   concurrent edit returns `409 stale` instead of being lost.
 - The session's sandbox policy is applied to the write. A `read-only` session is

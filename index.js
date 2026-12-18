@@ -11,9 +11,10 @@ import { readFile } from 'node:fs/promises'
  *
  * - `connection.requestRejection` applies the Web carrier's Host/Origin fence
  *   and browser-cookie authentication before anything else.
- * - The body is bounded JSON; include targets must be AsciiDoc files and
- *   PlantUML targets must be PlantUML sources, all inside the session workspace.
- *   Source reads never write and work in read-only sessions.
+ * - The body is bounded JSON; include targets may be AsciiDoc or PlantUML
+ *   sources and PlantUML diagram targets must be PlantUML sources, all inside
+ *   the session workspace. Source reads never write and work in read-only
+ *   sessions.
  * - The session must own a live Agent, and the target must resolve inside that
  *   session's current working directory. A symlink or `..` escape therefore
  *   fails the same containment check as a direct path outside the workspace.
@@ -46,10 +47,14 @@ const MAX_BODY_BYTES = MAX_CONTENT_BYTES * 6 + 256 * 1024
 const MAX_INCLUDE_BODY_BYTES = 64 * 1024
 /** Inclusive byte ceiling for one included or PlantUML source file. */
 const MAX_INCLUDE_BYTES = 2 * 1024 * 1024
-/** Only documents this plugin renders are editable or includable. */
-const ASCII_DOC_SUFFIX = /\.(?:adoc|asciidoc|ad)$/i
 /** PlantUML source files a diagram or a local PlantUML include may read. */
 const PLANTUML_SOURCE_SUFFIX = /\.(?:puml|iuml|plantuml|pu)$/i
+/**
+ * Files the editor may save and AsciiDoc include directives may pull in:
+ * AsciiDoc documents and PlantUML sources. The latter is how a `[plantuml]`
+ * block uses `include::diagram.puml[]` and how a `.puml` file is edited.
+ */
+const SOURCE_SUFFIX = /\.(?:adoc|asciidoc|ad|puml|iuml|plantuml|pu)$/i
 /** Files whose directory can anchor a `plantuml::` or local `!include` read. */
 const PLANTUML_BASE_SUFFIX = /\.(?:adoc|asciidoc|ad|puml|iuml|plantuml|pu)$/i
 /** A Windows rooted path (`\\server\share`, `\\?\`, `//server/share`) can leave the local namespace. */
@@ -330,8 +335,11 @@ export function apply(ctx) {
         sendJson(res, 400, { code: 'bad-request', message: 'The save payload is incomplete.' })
         return
       }
-      if (!ASCII_DOC_SUFFIX.test(body.path)) {
-        sendJson(res, 400, { code: 'unsupported-file', message: 'Only .adoc, .asciidoc, and .ad files are editable.' })
+      if (!SOURCE_SUFFIX.test(body.path)) {
+        sendJson(res, 400, {
+          code: 'unsupported-file',
+          message: 'Only .adoc, .asciidoc, .ad, .puml, .iuml, .plantuml, and .pu files are editable.',
+        })
         return
       }
       if (Buffer.byteLength(body.content, 'utf8') > MAX_CONTENT_BYTES) {
@@ -363,8 +371,11 @@ export function apply(ctx) {
         const policy = ctx.sandboxPolicy.resolve({ session })
         const rootTarget = await ctx.fs.resolve(root, { signal: controller.signal })
         const target = await ctx.fs.resolve(body.path, { cwd: root, signal: controller.signal })
-        if (!ASCII_DOC_SUFFIX.test(target.displayPath)) {
-          sendJson(res, 400, { code: 'unsupported-file', message: 'Only .adoc, .asciidoc, and .ad files are editable.' })
+        if (!SOURCE_SUFFIX.test(target.displayPath)) {
+          sendJson(res, 400, {
+            code: 'unsupported-file',
+            message: 'Only .adoc, .asciidoc, .ad, .puml, .iuml, .plantuml, and .pu files are editable.',
+          })
           return
         }
         if (!ctx.fs.contains(rootTarget, target)) {
@@ -470,8 +481,11 @@ export function apply(ctx) {
       try {
         const rootTarget = await ctx.fs.resolve(root, { signal: controller.signal })
         const fromTarget = await ctx.fs.resolve(body.from, { cwd: root, signal: controller.signal })
-        if (!ASCII_DOC_SUFFIX.test(fromTarget.displayPath)) {
-          sendJson(res, 400, { code: 'unsupported-file', message: 'Only .adoc, .asciidoc, and .ad files can include or be included.' })
+        if (!SOURCE_SUFFIX.test(fromTarget.displayPath)) {
+          sendJson(res, 400, {
+            code: 'unsupported-file',
+            message: 'Only AsciiDoc and PlantUML source files can include or be included.',
+          })
           return
         }
         if (!ctx.fs.contains(rootTarget, fromTarget)) {
@@ -498,8 +512,11 @@ export function apply(ctx) {
           cwd: dirname(fromTarget.displayPath),
           signal: controller.signal,
         })
-        if (!ASCII_DOC_SUFFIX.test(target.displayPath)) {
-          sendJson(res, 400, { code: 'unsupported-file', message: 'Only .adoc, .asciidoc, and .ad files can be included.' })
+        if (!SOURCE_SUFFIX.test(target.displayPath)) {
+          sendJson(res, 400, {
+            code: 'unsupported-file',
+            message: 'Only .adoc, .asciidoc, .ad, .puml, .iuml, .plantuml, and .pu files can be included.',
+          })
           return
         }
         if (!ctx.fs.contains(rootTarget, target)) {
